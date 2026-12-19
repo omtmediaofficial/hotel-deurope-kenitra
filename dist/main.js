@@ -1,0 +1,280 @@
+'use strict';
+const $ = (q, el=document) => el.querySelector(q);
+const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+const strings = JSON.parse($('#page-data').textContent);
+const language = document.documentElement.lang;
+const tr = (fr, en, ar) => ({fr,en,ar})[language];
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const wide = matchMedia('(min-width: 1001px)');
+
+// Primary navigation
+const menu = $('#menu-btn'), nav = $('#main-nav'), languageBtn = $('.language button'), langs = $('#langs');
+function setMenu(btn, isOpen) {
+  btn.setAttribute('aria-expanded', String(isOpen));
+  if (btn === menu) nav.classList.toggle('open', isOpen);
+  else langs.hidden = !isOpen;
+}
+document.addEventListener('click', e => {
+  [menu, languageBtn].forEach(btn => {
+    const toggle = btn.contains(e.target) && btn.getAttribute('aria-expanded') !== 'true';
+    setMenu(btn, toggle);
+    if (btn===languageBtn && toggle) {
+      $$('a',langs).forEach(link => link.hash = location.hash);
+    }
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  for (const btn of [menu, languageBtn]) {
+    if (btn.getAttribute('aria-expanded')==='true') {
+      setMenu(btn,false);
+      btn.focus();
+    }
+  }
+});
+wide.addEventListener('change',()=>setMenu(menu,false));
+const sections = $$('#main-nav a').map(link=>[link, $(link.hash)]);
+function markSection() {
+  const threshold = innerHeight * .36;
+  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight-3;
+  for (const [link,section] of sections) {
+    const {top, bottom:end} = section.getBoundingClientRect();
+    const current = bottom ? section.id === 'contact' : top<=threshold && end>=threshold;
+    link.classList.toggle('active',current);
+    if (current) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+addEventListener('scroll',markSection,{passive:true});
+markSection();
+if (!motion.matches && 'IntersectionObserver' in window) {
+  const observe = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting) {
+        e.target.classList.remove('will-reveal');
+        observe.unobserve(e.target);
+      }
+    });
+  },{rootMargin:'0px 0px 8% 0px'});
+  $$('.reveal').forEach(el=>{
+    if(el.getBoundingClientRect().top > innerHeight) {
+      el.classList.add('will-reveal');
+      observe.observe(el);
+    }
+  });
+}
+function swipe(el, handler) {
+  let start;
+  el.addEventListener('touchstart',e=>{ start = e.touches.length===1 ? e.touches[0] : null; },{passive:true});
+  el.addEventListener('touchend',e=>{
+    if (!start) return;
+    const x=e.changedTouches[0].clientX-start.clientX;
+    const y=e.changedTouches[0].clientY-start.clientY;
+    if (Math.abs(x)>45 && Math.abs(x)>Math.abs(y)*1.3) handler(x<0?1:-1);
+    start=null;
+  });
+}
+const show = $('.show'), slides = $$('.slide'), toggle = $('.toggle');
+let paused = motion.matches, slide=0, timer;
+function cycle() {
+  clearInterval(timer);
+  toggle.setAttribute('aria-pressed',String(paused));
+  toggle.setAttribute('aria-label', paused?strings.play:strings.pause);
+  if (!paused && !document.hidden) timer = setInterval(()=>{
+    if (!document.querySelector('dialog[open]') && show.getBoundingClientRect().bottom>0) changeSlide(1);
+  },8500);
+}
+function changeSlide(step, manual=false) {
+  slide = (slide + step + slides.length)%slides.length;
+  slides.forEach((el,i)=>{
+    el.classList.toggle('active',i===slide);
+    el.setAttribute('aria-hidden',String(i!==slide));
+  });
+  $('#current').textContent=String(slide+1).padStart(2,'0');
+  $('.progress i').style.setProperty('--pct',(slide+1)/slides.length);
+  if(manual){paused=true;cycle()}
+}
+$$('[data-step]',show).forEach(btn=>btn.onclick=()=>changeSlide(+btn.dataset.step,true));
+toggle.onclick=()=>{paused=!paused;cycle()};
+swipe(show, d=>changeSlide(d,true));
+document.addEventListener('visibilitychange',cycle);
+motion.addEventListener('change',()=>{paused=motion.matches;cycle()});
+cycle();
+
+// Dialogs stay in the native top layer for expected Escape and keyboard focus behaviour.
+$$('dialog').forEach(d=>{
+  $$('[data-dismiss]',d).forEach(btn=>btn.onclick=()=>d.close());
+  d.addEventListener('click', e=>{
+    if (e.target !== d) return;
+    const {left,right,top,bottom}=d.getBoundingClientRect();
+    if (d.id==='viewer'||e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom) d.close();
+  });
+});
+$('[data-info]').onclick=()=>$('#info').showModal();
+
+// Use the hotel’s local date, then work in whole UTC days to avoid DST errors.
+const day = 86400000;
+function today() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Africa/Casablanca',year:'numeric',month:'numeric',day:'numeric'
+  }).formatToParts(Date.now()).map(p=>[p.type,p.value]));
+  return Date.UTC(+parts.year,parts.month-1,+parts.day);
+}
+const iso = stamp => new Date(stamp).toISOString().slice(0,10);
+const format = (stamp,opts) => new Intl.DateTimeFormat(strings.locale,{timeZone:'UTC',...opts}).format(stamp);
+const monthOf = stamp => {
+  const d=new Date(stamp);
+  return Date.UTC(d.getUTCFullYear(),d.getUTCMonth());
+};
+const dateText = stamp => format(stamp,{day:'numeric',month:'short',year:'numeric'});
+const booking = $('#book'), picker = $('#picker'), calendar = $('#calendar'), go = $('#availability');
+let arrival = today(), departure=arrival+day, adults=2, rooms=1, field, month;
+function updateBooking(){
+  if (arrival<today()) arrival=today();
+  if (departure<=arrival) departure=arrival+day;
+  const guestText=tr(
+    adults+' adulte'+(adults>1?'s':'')+' · '+rooms+' ch.',
+    adults+' adult'+(adults>1?'s':'')+' · '+rooms+' room'+(rooms>1?'s':''),
+    'بالغون '+adults+' · غرف '+rooms);
+  const values = [dateText(arrival),dateText(departure),guestText];
+  $$('[data-value]').forEach(el=>el.textContent=values[el.dataset.value]);
+  const url=new URL(go.href);
+  url.search=new URLSearchParams({checkin:iso(arrival),checkout:iso(departure),group_adults:adults,group_children:0,no_rooms:rooms,selected_currency:'MAD'});
+  go.href=url;
+  $$('.stepper').forEach((el,i)=>{
+    const v=i?rooms:adults;
+    $('output',el).textContent=v;
+    $('[data-delta="-1"]',el).disabled=v===(i?Math.ceil(adults/2):1);
+    $('[data-delta="1"]',el).disabled=v===(i?Math.min(30,adults):30);
+  });
+}
+$$('[data-book]').forEach(btn=>btn.onclick=()=>{
+  if ($('#room').open) $('#room').close();
+  updateBooking();
+  booking.showModal();
+});
+$$('[data-picker]').forEach(btn=>btn.onclick=()=>openPicker(+btn.dataset.picker));
+function openPicker(i){
+  updateBooking();
+  field=i;
+  $('#picker-title').textContent=strings.fields[i];
+  $('#guest-panel').hidden = i!==2;
+  $('#date-panel').hidden = i===2;
+  if (i!==2) {
+    month=monthOf(i===0?arrival:departure);
+    renderDates();
+  }
+  if (!picker.open) picker.showModal();
+  const focus = i===2 ? $('.stepper button:enabled') : $('button[aria-pressed=true]',calendar);
+  focus?.focus({preventScroll:true});
+}
+function renderDates(){
+  const min = field===0?today():arrival+day;
+  $('#month').textContent=format(month,{month:'long',year:'numeric'});
+  $('#back').disabled=month<=monthOf(min);
+  const first = (new Date(month).getUTCDay()+6)%7;
+  calendar.replaceChildren();
+  for(const dayName of strings.days){
+    const el=document.createElement('span');
+    el.textContent=dayName;
+    calendar.append(el);
+  }
+  for(let i=0;i<first;i++) calendar.append(document.createElement('div'));
+  for(let date=month;monthOf(date)===month;date+=day) {
+    const el=document.createElement('button');
+    el.type='button';
+    el.disabled = date<min;
+    el.dataset.date=iso(date);
+    el.textContent=new Date(date).getUTCDate();
+    el.setAttribute('aria-label',format(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    el.setAttribute('aria-pressed',String(date===(field?departure:arrival)));
+    if(date>=arrival && date<=departure) el.classList.add('included');
+    el.onclick=()=>{
+      if (field===0) {
+        arrival = date;
+        if(departure<=arrival) departure=arrival+day;
+        openPicker(1);
+      } else {
+        departure=date;
+        updateBooking();
+        picker.close();
+      }
+    };
+    calendar.append(el);
+  }
+}
+function moveMonth(delta){
+  let d=new Date(month);
+  month=d.setUTCMonth(d.getUTCMonth()+delta);
+  renderDates();
+}
+$('#back').onclick=()=>moveMonth(-1);
+$('#forward').onclick=()=>moveMonth(1);
+$$('.stepper').forEach((el,i)=>{
+  $$('button',el).forEach(btn=>btn.onclick=()=>{
+    const delta=+btn.dataset.delta;
+    if(i) rooms+=delta;
+    else {
+      adults+=delta;
+      rooms=Math.max(Math.ceil(adults/2),Math.min(adults,rooms));
+    }
+    updateBooking();
+  });
+});
+updateBooking();
+window.addEventListener('pageshow',updateBooking);
+
+// Galleries, room information and the full-viewport viewer.
+const groups = {
+  twin:[5,0,12,13], double:[2,4,14], dining:[1,6,8,11,9,10,15,16,17], dishes:[9,10,16,15,17],
+  all:strings.photos.map((_,i)=>i)
+};
+const gallery=$$('#photos button'), more=$('#more'), viewer=$('#viewer');
+function filterPhotos(filter=-1,all=false){
+  const filtered = gallery.filter(btn=>filter===-1 || strings.photos[btn.dataset.photo].category===filter);
+  groups.gallery=filtered.map(btn=>+btn.dataset.photo);
+  gallery.forEach(btn=>btn.hidden=!filtered.includes(btn)||(!all && filtered.indexOf(btn)>=6));
+  more.hidden=all||filtered.length<=6;
+  $$('[data-filter]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.filter===filter)));
+}
+more.onclick=()=>{
+  filterPhotos(+$('.filters [aria-pressed=true]').dataset.filter,true);
+  gallery.filter(btn=>!btn.hidden)[6]?.focus({preventScroll:true});
+};
+$$('[data-filter]').forEach(btn=>btn.onclick=()=>filterPhotos(+btn.dataset.filter));
+filterPhotos();
+function imageFor(i){
+  const photo=strings.photos[i], img=new Image();
+  img.src='assets/'+photo.file+'.webp';
+  img.alt=photo.alt;
+  if (photo.category===1) img.className='room-photo';
+  return img;
+}
+let currentGroup, currentPhoto;
+function movePhoto(delta=0){
+  currentPhoto=(currentPhoto+delta+currentGroup.length)%currentGroup.length;
+  const img=imageFor(currentGroup[currentPhoto]);
+  $('.viewer-photo').replaceChildren(img);
+  $('.viewer-caption span').textContent=img.alt+'  ·  '+(currentPhoto+1)+' / '+currentGroup.length;
+}
+function viewPhoto(btn){
+  currentGroup=groups[btn.dataset.group];
+  currentPhoto=currentGroup.indexOf(+btn.dataset.photo);
+  movePhoto();
+  viewer.showModal();
+}
+$$('[data-photo]').forEach(btn=>btn.onclick=()=>viewPhoto(btn));
+$$('[data-step]',viewer).forEach(btn=>btn.onclick=()=>movePhoto(+btn.dataset.step));
+viewer.addEventListener('keydown',e=>{
+  if (e.key==='ArrowLeft') movePhoto(-1);
+  if (e.key==='ArrowRight') movePhoto(1);
+});
+swipe($('.viewer-photo'),movePhoto);
+$$('[data-room]').forEach(btn=>btn.onclick=()=>{
+  const card=btn.closest('article');
+  const photo=$('.photo',card).cloneNode(true);
+  photo.onclick=()=>viewPhoto(photo);
+  $('.room-view').replaceChildren(photo);
+  $('#room-title').textContent=$('h3',card).textContent;
+  $('#room').showModal();
+});
