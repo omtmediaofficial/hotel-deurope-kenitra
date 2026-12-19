@@ -33,20 +33,6 @@ document.addEventListener('keydown', e => {
   }
 });
 wide.addEventListener('change',()=>setMenu(menu,false));
-const sections = $$('#main-nav a').map(link=>[link, $(link.hash)]);
-function markSection() {
-  const threshold = innerHeight * .36;
-  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight-3;
-  for (const [link,section] of sections) {
-    const {top, bottom:end} = section.getBoundingClientRect();
-    const current = bottom ? section.id === 'contact' : top<=threshold && end>=threshold;
-    link.classList.toggle('active',current);
-    if (current) link.setAttribute('aria-current','location');
-    else link.removeAttribute('aria-current');
-  }
-}
-addEventListener('scroll',markSection,{passive:true});
-markSection();
 if (!motion.matches && 'IntersectionObserver' in window) {
   const observe = new IntersectionObserver(entries=>{
     entries.forEach(e=>{
@@ -75,31 +61,33 @@ function swipe(el, handler) {
   });
 }
 const show = $('.show'), slides = $$('.slide'), toggle = $('.toggle');
-let paused = motion.matches, slide=0, timer;
-function cycle() {
-  clearInterval(timer);
-  toggle.setAttribute('aria-pressed',String(paused));
-  toggle.setAttribute('aria-label', paused?strings.play:strings.pause);
-  if (!paused && !document.hidden) timer = setInterval(()=>{
-    if (!document.querySelector('dialog[open]') && show.getBoundingClientRect().bottom>0) changeSlide(1);
-  },8500);
+if (show) {
+  let paused = motion.matches, slide=0, timer;
+  function cycle() {
+    clearInterval(timer);
+    toggle.setAttribute('aria-pressed',String(paused));
+    toggle.setAttribute('aria-label', paused?strings.play:strings.pause);
+    if (!paused && !document.hidden) timer = setInterval(()=>{
+      if (!document.querySelector('dialog[open]') && show.getBoundingClientRect().bottom>0) changeSlide(1);
+    },8500);
+  }
+  function changeSlide(step, manual=false) {
+    slide = (slide + step + slides.length)%slides.length;
+    slides.forEach((el,i)=>{
+      el.classList.toggle('active',i===slide);
+      el.setAttribute('aria-hidden',String(i!==slide));
+    });
+    $('#current').textContent=String(slide+1).padStart(2,'0');
+    $('.progress i').style.setProperty('--pct',(slide+1)/slides.length);
+    if(manual){paused=true;cycle()}
+  }
+  $$('[data-step]',show).forEach(btn=>btn.onclick=()=>changeSlide(+btn.dataset.step,true));
+  toggle.onclick=()=>{paused=!paused;cycle()};
+  swipe(show, d=>changeSlide(d,true));
+  document.addEventListener('visibilitychange',cycle);
+  motion.addEventListener('change',()=>{paused=motion.matches;cycle()});
+  cycle();
 }
-function changeSlide(step, manual=false) {
-  slide = (slide + step + slides.length)%slides.length;
-  slides.forEach((el,i)=>{
-    el.classList.toggle('active',i===slide);
-    el.setAttribute('aria-hidden',String(i!==slide));
-  });
-  $('#current').textContent=String(slide+1).padStart(2,'0');
-  $('.progress i').style.setProperty('--pct',(slide+1)/slides.length);
-  if(manual){paused=true;cycle()}
-}
-$$('[data-step]',show).forEach(btn=>btn.onclick=()=>changeSlide(+btn.dataset.step,true));
-toggle.onclick=()=>{paused=!paused;cycle()};
-swipe(show, d=>changeSlide(d,true));
-document.addEventListener('visibilitychange',cycle);
-motion.addEventListener('change',()=>{paused=motion.matches;cycle()});
-cycle();
 
 // Dialogs stay in the native top layer for expected Escape and keyboard focus behaviour.
 $$('dialog').forEach(d=>{
@@ -127,102 +115,120 @@ const monthOf = stamp => {
   return Date.UTC(d.getUTCFullYear(),d.getUTCMonth());
 };
 const dateText = stamp => format(stamp,{day:'numeric',month:'short',year:'numeric'});
-const booking = $('#book'), picker = $('#picker'), calendar = $('#calendar'), go = $('#availability');
-let arrival = today(), departure=arrival+day, adults=2, rooms=1, field, month;
-function updateBooking(){
-  if (arrival<today()) arrival=today();
-  if (departure<=arrival) departure=arrival+day;
-  const guestText=tr(
-    adults+' adulte'+(adults>1?'s':'')+' · '+rooms+' ch.',
-    adults+' adult'+(adults>1?'s':'')+' · '+rooms+' room'+(rooms>1?'s':''),
-    'بالغون '+adults+' · غرف '+rooms);
-  const values = [dateText(arrival),dateText(departure),guestText];
-  $$('[data-value]').forEach(el=>el.textContent=values[el.dataset.value]);
-  const url=new URL(go.href);
-  url.search=new URLSearchParams({checkin:iso(arrival),checkout:iso(departure),group_adults:adults,group_children:0,no_rooms:rooms,selected_currency:'MAD'});
-  go.href=url;
-  $$('.stepper').forEach((el,i)=>{
-    const v=i?rooms:adults;
-    $('output',el).textContent=v;
-    $('[data-delta="-1"]',el).disabled=v===(i?Math.ceil(adults/2):1);
-    $('[data-delta="1"]',el).disabled=v===(i?Math.min(30,adults):30);
-  });
-}
-$$('[data-book]').forEach(btn=>btn.onclick=()=>{
-  if ($('#room').open) $('#room').close();
-  updateBooking();
-  booking.showModal();
-});
-$$('[data-picker]').forEach(btn=>btn.onclick=()=>openPicker(+btn.dataset.picker));
-function openPicker(i){
-  updateBooking();
-  field=i;
-  $('#picker-title').textContent=strings.fields[i];
-  $('#guest-panel').hidden = i!==2;
-  $('#date-panel').hidden = i===2;
-  if (i!==2) {
-    month=monthOf(i===0?arrival:departure);
+const picker = $('#picker'), calendar = $('#calendar'), go = $('#availability');
+if (picker) {
+  const stayKey = 'he.kenitra.dates';
+  let arrival = today(), departure=arrival+day, adults=2, rooms=1, field, month;
+  function readStay(){
+    try {
+      const values=JSON.parse(sessionStorage.getItem(stayKey));
+      if(!Array.isArray(values) || values.length!==4 || !values.every(Number.isSafeInteger)) return;
+      const [start,end,people,count]=values;
+      if (start<today() || end<=start || end>today()+day*3660 || start%day || end%day) return;
+      if(people>=1 && people<=30 && count>=Math.ceil(people/2) && count<=people) {
+        [arrival,departure,adults,rooms]=values;
+      }
+    } catch { /* Browsing with storage disabled is supported. */ }
+  }
+  readStay();
+  function updateBooking(){
+    if (arrival<today()) arrival=today();
+    if (departure<=arrival) departure=arrival+day;
+    const guestText=tr(
+      adults+' adulte'+(adults>1?'s':'')+' · '+rooms+' ch.',
+      adults+' adult'+(adults>1?'s':'')+' · '+rooms+' room'+(rooms>1?'s':''),
+      'بالغون '+adults+' · غرف '+rooms);
+    const values = [dateText(arrival),dateText(departure),guestText];
+    $$('[data-value]').forEach(el=>el.textContent=values[el.dataset.value]);
+    try {
+      sessionStorage.setItem(stayKey,JSON.stringify([arrival,departure,adults,rooms]));
+    } catch { /* The date selector remains usable on the reservation page. */ }
+    if (go) {
+      const nights = Math.round((departure-arrival)/day);
+      $('#duration').textContent=tr(nights + (nights===1?' nuit':' nuits'), nights + (nights===1?' night':' nights'), 'عدد الليالي · '+nights);
+      const url=new URL(go.href);
+      url.search=new URLSearchParams({checkin:iso(arrival),checkout:iso(departure),group_adults:adults,group_children:0,no_rooms:rooms,selected_currency:'MAD'});
+      go.href=url;
+    }
+    $$('.stepper').forEach((el,i)=>{
+      const v=i?rooms:adults;
+      $('output',el).textContent=v;
+      $('[data-delta="-1"]',el).disabled=v===(i?Math.ceil(adults/2):1);
+      $('[data-delta="1"]',el).disabled=v===(i?Math.min(30,adults):30);
+    });
+  }
+
+  $$('[data-picker]').forEach(btn=>btn.onclick=()=>openPicker(+btn.dataset.picker));
+  function openPicker(i){
+    updateBooking();
+    field=i;
+    $('#picker-title').textContent=strings.fields[i];
+    $('#guest-panel').hidden = i!==2;
+    $('#date-panel').hidden = i===2;
+    if (i!==2) {
+      month=monthOf(i===0?arrival:departure);
+      renderDates();
+    }
+    if (!picker.open) picker.showModal();
+    const focus = i===2 ? $('.stepper button:enabled') : $('button[aria-pressed=true]',calendar);
+    focus?.focus({preventScroll:true});
+  }
+  function renderDates(){
+    const min = field===0?today():arrival+day;
+    $('#month').textContent=format(month,{month:'long',year:'numeric'});
+    $('#back').disabled=month<=monthOf(min);
+    const first = (new Date(month).getUTCDay()+6)%7;
+    calendar.replaceChildren();
+    for(const dayName of strings.days){
+      const el=document.createElement('span');
+      el.textContent=dayName;
+      calendar.append(el);
+    }
+    for(let i=0;i<first;i++) calendar.append(document.createElement('div'));
+    for(let date=month;monthOf(date)===month;date+=day) {
+      const el=document.createElement('button');
+      el.type='button';
+      el.disabled = date<min;
+      el.dataset.date=iso(date);
+      el.textContent=new Date(date).getUTCDate();
+      el.setAttribute('aria-label',format(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+      el.setAttribute('aria-pressed',String(date===(field?departure:arrival)));
+      if(date>=arrival && date<=departure) el.classList.add('included');
+      el.onclick=()=>{
+        if (field===0) {
+          arrival = date;
+          if(departure<=arrival) departure=arrival+day;
+          openPicker(1);
+        } else {
+          departure=date;
+          updateBooking();
+          picker.close();
+        }
+      };
+      calendar.append(el);
+    }
+  }
+  function moveMonth(delta){
+    let d=new Date(month);
+    month=d.setUTCMonth(d.getUTCMonth()+delta);
     renderDates();
   }
-  if (!picker.open) picker.showModal();
-  const focus = i===2 ? $('.stepper button:enabled') : $('button[aria-pressed=true]',calendar);
-  focus?.focus({preventScroll:true});
-}
-function renderDates(){
-  const min = field===0?today():arrival+day;
-  $('#month').textContent=format(month,{month:'long',year:'numeric'});
-  $('#back').disabled=month<=monthOf(min);
-  const first = (new Date(month).getUTCDay()+6)%7;
-  calendar.replaceChildren();
-  for(const dayName of strings.days){
-    const el=document.createElement('span');
-    el.textContent=dayName;
-    calendar.append(el);
-  }
-  for(let i=0;i<first;i++) calendar.append(document.createElement('div'));
-  for(let date=month;monthOf(date)===month;date+=day) {
-    const el=document.createElement('button');
-    el.type='button';
-    el.disabled = date<min;
-    el.dataset.date=iso(date);
-    el.textContent=new Date(date).getUTCDate();
-    el.setAttribute('aria-label',format(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
-    el.setAttribute('aria-pressed',String(date===(field?departure:arrival)));
-    if(date>=arrival && date<=departure) el.classList.add('included');
-    el.onclick=()=>{
-      if (field===0) {
-        arrival = date;
-        if(departure<=arrival) departure=arrival+day;
-        openPicker(1);
-      } else {
-        departure=date;
-        updateBooking();
-        picker.close();
+  $('#back').onclick=()=>moveMonth(-1);
+  $('#forward').onclick=()=>moveMonth(1);
+  $$('.stepper').forEach((el,i)=>{
+    $$('button',el).forEach(btn=>btn.onclick=()=>{
+      const delta=+btn.dataset.delta;
+      if(i) rooms+=delta;
+      else {
+        adults+=delta;
+        rooms=Math.max(Math.ceil(adults/2),Math.min(adults,rooms));
       }
-    };
-    calendar.append(el);
-  }
-}
-function moveMonth(delta){
-  let d=new Date(month);
-  month=d.setUTCMonth(d.getUTCMonth()+delta);
-  renderDates();
-}
-$('#back').onclick=()=>moveMonth(-1);
-$('#forward').onclick=()=>moveMonth(1);
-$$('.stepper').forEach((el,i)=>{
-  $$('button',el).forEach(btn=>btn.onclick=()=>{
-    const delta=+btn.dataset.delta;
-    if(i) rooms+=delta;
-    else {
-      adults+=delta;
-      rooms=Math.max(Math.ceil(adults/2),Math.min(adults,rooms));
-    }
-    updateBooking();
+      updateBooking();
+    });
   });
-});
-updateBooking();
-window.addEventListener('pageshow',updateBooking);
+  updateBooking();
+  window.addEventListener('pageshow',()=>{readStay();updateBooking()});
+}
 
 // Galleries, room information and the full-viewport viewer.
 const groups = {
@@ -237,12 +243,12 @@ function filterPhotos(filter=-1,all=false){
   more.hidden=all||filtered.length<=6;
   $$('[data-filter]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.filter===filter)));
 }
-more.onclick=()=>{
+if(more) more.onclick=()=>{
   filterPhotos(+$('.filters [aria-pressed=true]').dataset.filter,true);
   gallery.filter(btn=>!btn.hidden)[6]?.focus({preventScroll:true});
 };
 $$('[data-filter]').forEach(btn=>btn.onclick=()=>filterPhotos(+btn.dataset.filter));
-filterPhotos();
+if (more) filterPhotos();
 function imageFor(i){
   const photo=strings.photos[i], img=new Image();
   img.src='assets/'+photo.file+'.webp';
@@ -270,11 +276,3 @@ viewer.addEventListener('keydown',e=>{
   if (e.key==='ArrowRight') movePhoto(1);
 });
 swipe($('.viewer-photo'),movePhoto);
-$$('[data-room]').forEach(btn=>btn.onclick=()=>{
-  const card=btn.closest('article');
-  const photo=$('.photo',card).cloneNode(true);
-  photo.onclick=()=>viewPhoto(photo);
-  $('.room-view').replaceChildren(photo);
-  $('#room-title').textContent=$('h3',card).textContent;
-  $('#room').showModal();
-});

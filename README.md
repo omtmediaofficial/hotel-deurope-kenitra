@@ -1,6 +1,6 @@
 # Hôtel d’Europe · Kénitra
 
-Site vitrine de l’hôtel en français, en anglais et en arabe. La page française est la page d’accueil. La version arabe utilise une mise en page de droite à gauche.
+Site vitrine de l’hôtel en français, en anglais et en arabe. Chaque langue comporte dix pages avec leurs propres adresses. La page d’accueil française est index.html. Les pages détaillées de chaque chambre, du restaurant, du guide local et des réservations sont accessibles directement. La version arabe utilise une mise en page de droite à gauche.
 
 ## Utilisation
 
@@ -20,7 +20,7 @@ Sur Vercel, importer ce dépôt depuis sa racine. Le fichier `vercel.json` indiq
 
 ## Réservations
 
-Le calendrier utilise la date locale de Kénitra. Le sélecteur vérifie les dates et prévoit un maximum de deux adultes par chambre. Les dates et le nombre d’adultes et de chambres sont transmis à la fiche de l’hôtel lors de l’ouverture de Booking.com. Cette plateforme affiche les disponibilités, les types de chambres et les conditions finales. La réception prend les demandes par téléphone, y compris pour les tables. Le site ne collecte aucune donnée de paiement.
+Les choix de dates et d’occupation sont conservés dans la session de l’onglet quand ce stockage est disponible. Le calendrier utilise la date locale de Kénitra. Le sélecteur vérifie les dates et prévoit un maximum de deux adultes par chambre. Les dates et le nombre d’adultes et de chambres sont transmis à la fiche de l’hôtel lors de l’ouverture de Booking.com. Cette plateforme affiche les disponibilités, les types de chambres et les conditions finales. La réception prend les demandes par téléphone, y compris pour les tables. Le site ne collecte aucune donnée de paiement.
 
 ## Contenu et crédits
 
