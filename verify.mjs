@@ -27,7 +27,30 @@ for (const file of pages) {
   for (const num of hotel.telephone) assert.ok(page.includes('tel:'+num))
   assert.equal(page.split('rel="alternate"').length-1,3)
   if(file.startsWith('reservation')) assert.ok(page.includes('https://www.booking.com/hotel/ma/d-europe-centre-ville.'+(lang==='en'?'en-gb':lang)+'.html#availability'))
-  assert.equal(data.photos.length,18)
+  assert.equal(data.photos.length,30)
+  assert.equal(new Set(data.photos.map(x=>x.file)).size,30)
+  assert.ok(!/d[’']Europe/.test(page),file+' brand')
+  assert.equal(hotel.name,'Hôtel D’Europe Centre Ville')
+  assert.ok(page.includes('id="to-top"') && page.includes('src="assets/marque.webp"'))
+  assert.equal(new Set(data.groups.all).size,30)
+  if (['index.html','en.html','ar.html'].includes(file)) {
+    assert.equal(data.photos[data.groups.home[0]].file,'facade-diouri')
+    assert.ok(/class="slide active"[^>]*><img src="assets\/facade-diouri\.webp"/.test(page))
+  }
+  for(const [,id,group] of page.matchAll(/data-photo="(\d+)" data-group="([^"]+)"/g)){
+    const ids=group==='gallery'?data.groups.all:data.groups[group]
+    assert.ok(ids.includes(+id),file+' photo '+id+' absent from '+group)
+  }
+  if (file.startsWith('restaurant')) {
+    assert.ok(page.includes('assets/petit-dejeuner.webp'))
+    assert.equal((page.match(/data-dish="/g)||[]).length,6)
+    for (const [,id] of page.matchAll(/data-dish="(\d+)"/g)) {
+      assert.ok(page.includes('data-photo="'+id+'" data-group="dishes"'))
+    }
+  }
+  for (const [,srcset] of page.matchAll(/srcset="([^"]+)"/g)){
+    for (const part of srcset.split(',')) exists(part.trim().split(' ')[0])
+  }
   for(const [i,photo] of data.photos.entries()){
     exists('assets/'+photo.file+'.webp')
     assert.ok(photo.alt.trim())
@@ -36,4 +59,4 @@ for (const file of pages) {
 }
 assert.equal(titles.size,30)
 for (const [,src] of read('style.css').matchAll(/url\((assets\/[^)]+)\)/g)) exists(src)
-console.log('30 unique pages, working local paths, titles, photo references, translations and booking links verified.')
+console.log('30 pages, 30 photos, responsive sources, brand, gallery groups, menu, back-to-top and booking links verified.')

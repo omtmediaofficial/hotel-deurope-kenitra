@@ -1,4 +1,4 @@
-# Hôtel d’Europe · Kénitra
+# Hôtel D’Europe · Kénitra
 
 Site vitrine de l’hôtel en français, en anglais et en arabe. Chaque langue comporte dix pages avec leurs propres adresses. La page d’accueil française est index.html. Les pages détaillées de chaque chambre, du restaurant, du guide local et des réservations sont accessibles directement. La version arabe utilise une mise en page de droite à gauche.
 
@@ -24,6 +24,8 @@ Les choix de dates et d’occupation sont conservés dans la session de l’ongl
 
 ## Contenu et crédits
 
-Les photos de l’établissement et des plats sont les visuels fournis pour le projet. Le logotype transparent a été redessiné à partir de la photographie de l’enseigne. Les polices Cormorant Garamond, DM Sans et Noto sont accompagnées de leurs licences dans `dist/assets/`.
+Les 30 photos de la galerie proviennent des visuels fournis pour le projet. Le décor de la photo du petit-déjeuner a été recréé à partir de la terrasse de l’hôtel. Les nouvelles photos ont une version de 720 pixels pour les petits écrans. Les réglages de couleur et de luminosité se trouvent dans la feuille de style. Pour modifier le diaporama, la galerie ou le sélecteur de plats, éditer les listes `groups`, `photoOrder` et `moroccan` dans `build.mjs`.
+
+Le logotype transparent a été redessiné à partir de la photographie de l’enseigne. Les polices Cormorant Garamond, DM Sans et Noto sont accompagnées de leurs licences dans `dist/assets/`.
 
 La fourchette de prix est indicative. Les durées de trajet dépendent du parcours et du trafic. Le lien de localisation recherche l’établissement par son nom et son avenue.
