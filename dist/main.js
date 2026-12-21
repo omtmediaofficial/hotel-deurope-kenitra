@@ -61,10 +61,12 @@ function swipe(el, handler) {
   });
 }
 // Keep the return control out of the reading and keyboard order near the top.
+const topBar = $('header');
 const toTop = $('#to-top');
 let scrollFrame;
 function showProgress() {
   scrollFrame = 0;
+  topBar.classList.toggle('scrolled',scrollY>32);
   const remaining = document.documentElement.scrollHeight-innerHeight;
   toTop.hidden = scrollY < Math.min(420, Math.max(120, innerHeight*.55),remaining*.75) || remaining<=0;
   if (!toTop.hidden) toTop.style.setProperty('--progress', Math.min(1,scrollY/remaining));
@@ -84,19 +86,24 @@ showProgress();
 
 const show = $('.show'), slides = $$('.slide'), toggle = $('.toggle');
 if (show) {
-  let paused = motion.matches, slide=0, timer;
+  let paused = motion.matches, slide=0, timer, inView=true;
   const expand=$('.open-slide',show);
   function cycle() {
-    clearInterval(timer);
+    clearTimeout(timer);
     toggle.setAttribute('aria-pressed',String(paused));
     toggle.setAttribute('aria-label', paused?strings.play:strings.pause);
-    if (!paused && !document.hidden) timer = setInterval(()=>{
-      if (!document.querySelector('dialog[open]') && show.getBoundingClientRect().bottom>innerHeight*.2 && document.activeElement!==expand) changeSlide(1);
-    },11000);
+    const stop = paused || document.hidden || !inView || !!document.querySelector('dialog[open],nav.open,#langs:not([hidden])') || document.activeElement===expand;
+    show.classList.toggle('paused',stop);
+    if (!stop) timer=setTimeout(()=>changeSlide(1),9500);
   }
+  // Hold the last frame until the outgoing photo is fully transparent.
+  slides.forEach(el=>el.addEventListener('transitionend',e=>{
+    if (e.propertyName==='opacity' && !el.classList.contains('active')) el.classList.add('ended');
+  }));
   function changeSlide(step, manual=false) {
     slide = (slide + step + slides.length)%slides.length;
     slides.forEach((el,i)=>{
+      if(i===slide) el.classList.remove('ended');
       el.classList.toggle('active',i===slide);
       el.setAttribute('aria-hidden',String(i!==slide));
     });
@@ -105,15 +112,45 @@ if (show) {
     expand.setAttribute('aria-label',strings.photos[id].alt);
     $('#current').textContent=String(slide+1).padStart(2,'0');
     $('.progress i').style.setProperty('--pct',(slide+1)/slides.length);
-    if(manual){paused=true;cycle()}
+    if(manual) paused=true;
+    cycle();
   }
   $$('[data-step]',show).forEach(btn=>btn.onclick=()=>changeSlide(+btn.dataset.step,true));
   toggle.onclick=()=>{paused=!paused;cycle()};
   swipe(show, d=>changeSlide(d,true));
+  show.addEventListener('keydown', e=>{
+    if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+    e.preventDefault();
+    changeSlide(e.key==='ArrowLeft'?-1:1,true);
+  });
+  if('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      cycle();
+    }).observe(show);
+  }
+  const layers = new MutationObserver(cycle);
+  [...$$('dialog'),langs,nav].forEach(el=>layers.observe(el,{attributes:true,attributeFilter:['open','hidden','class']}));
+  expand.addEventListener('focus',cycle);
+  expand.addEventListener('blur',cycle);
   document.addEventListener('visibilitychange',cycle);
   motion.addEventListener('change',()=>{paused=motion.matches;cycle()});
   cycle();
 }
+
+const rooms = $$('[data-room]');
+rooms.forEach(btn=>btn.onclick=()=>{
+  rooms.forEach(option=>{
+    const selected=btn===option;
+    option.setAttribute('aria-pressed',String(selected));
+    for(const id of option.getAttribute('aria-controls').split(' ')){
+      document.getElementById(id).hidden=!selected;
+    }
+  });
+});
+
+// Expose the same caption in the thumbnail and the full-screen viewer.
+$$('.grid .photo').forEach(btn=>btn.setAttribute('aria-label',$('img',btn).alt));
 
 // Dialogs stay in the native top layer for expected Escape and keyboard focus behaviour.
 $$('dialog').forEach(d=>{

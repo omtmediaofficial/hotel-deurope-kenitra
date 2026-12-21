@@ -20,7 +20,7 @@
  <script type="application/json" id="page-data">{"groups":{"home":[18,19,0,22,20],"hotel":[18,19,23,7,3],"twin":[5,0,12,13],"double":[2,4,14],"dining":[21,20,22,6,1,8,11],"dishes":[24,26,27,25,28,29,10,9,16,17,15],"all":[18,19,2,22,5,21,20,26,23,7,3,0,4,12,13,14,1,6,8,11,24,25,27,28,29,10,9,16,17,15]},"photos":[{"file":"twin-soir","category":1,"alt":"La chambre à deux lits en soirée"},{"file":"terrasse","category":2,"alt":"La terrasse sur l’avenue"},{"file":"double-jour","category":1,"alt":"La chambre double"},{"file":"enseigne","category":0,"alt":"L’entrée de l’hôtel"},{"file":"double-soir","category":1,"alt":"La lumière des chevets"},{"file":"twin","category":1,"alt":"Deux lits simples"},{"file":"salle","category":2,"alt":"La salle du restaurant"},{"file":"facade","category":0,"alt":"L’avenue Mohamed Diouri"},{"file":"carte","category":2,"alt":"À la table de l’hôtel"},{"file":"paella","category":3,"alt":"Paella aux fruits de mer"},{"file":"poisson","category":3,"alt":"Poisson grillé et légumes"},{"file":"bar","category":2,"alt":"Le bar en soirée"},{"file":"twin-jour","category":1,"alt":"La chambre Twin de jour"},{"file":"bureau","category":1,"alt":"Le coin bureau"},{"file":"double-rouge","category":1,"alt":"Une chambre double"},{"file":"fruits","category":3,"alt":"Assiette de fruits frais"},{"file":"pates","category":3,"alt":"Pâtes aux coquillages"},{"file":"riz","category":3,"alt":"Riz, crevettes et coquillages"},{"file":"facade-diouri","category":0,"alt":"La façade de l’Hôtel D’Europe"},{"file":"reception","category":0,"alt":"La réception de l’hôtel"},{"file":"terrasse-avenue","category":2,"alt":"La terrasse de l’avenue Mohamed Diouri"},{"file":"salle-restaurant","category":2,"alt":"La salle côté avenue"},{"file":"petit-dejeuner","category":3,"alt":"Petit-déjeuner au thé marocain"},{"file":"entree-hotel","category":0,"alt":"Du hall à la réception"},{"file":"salade-thon","category":3,"alt":"Salade de tomates au thon"},{"file":"tajine-pois-chiches","category":3,"alt":"Tajine aux pois chiches"},{"file":"poulet-citron","category":3,"alt":"Poulet au citron et aux olives"},{"file":"tajine-pruneaux","category":3,"alt":"Tajine aux pruneaux et aux amandes"},{"file":"tajine-poivrons","category":3,"alt":"Tajine aux poivrons"},{"file":"tajine-legumes","category":3,"alt":"Tajine de légumes aux olives"}],"fields":["Arrivée","Départ","Voyageurs"],"adults":"Adultes","rooms":"Chambres","prev":"Précédent","next":"Suivant","locale":"fr-FR","pause":"Mettre en pause","play":"Relancer le diaporama","days":["Lu","Ma","Me","Je","Ve","Sa","Di"]}</script>
  <script src="main.js" defer></script>
 </head>
-<body class="page-chambres">
+<body class="page-chambres over-photo">
 <a class="skip" href="#main">Aller au contenu</a>
 <header tabindex="-1">
  <a href="index.html" class="brand"><img class="logo" src="assets/marque.webp" width="720" height="240" alt="Hôtel D’Europe"></a>
@@ -35,14 +35,14 @@
  </div>
 </header>
 <main id="main">
-  <section class="section wrap" id="chambres">
-  <div class="section-title reveal">
-   <p class="label">Séjourner</p><h1>Nos <em>chambres</em></h1>
-  </div>
+ <section class="mast">
+   <img src="assets/twin-soir.webp"  alt="La chambre à deux lits en soirée" class="shot-0 room-photo" fetchpriority="high">
+   <div class="mast-title"><p class="label">Séjourner</p><h1>Nos <em>chambres</em></h1></div>
+ </section> <section class="section wrap" id="chambres">
   <div class="room-grid">
   <article class="reveal">
    <button type="button" class="photo" data-photo="2" data-group="double" aria-haspopup="dialog"><img src="assets/double-jour.webp"  alt="La chambre double" class="shot-2 room-photo" loading="lazy"><span><svg class="icon zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M4 14v6h6m4 0h6v-6"/></svg></span></button>
-   <h3>Chambre double</h3>
+   <h2><span class="ordinal">01</span>Chambre double</h2>
    <ul class="spec"><li><svg class="icon area" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7 11V7h4m6 6v4h-4m4 0L7 7"/></svg>20 m²</li><li><svg class="icon people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.75"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 6"/></svg>2 adultes</li><li><svg class="icon bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19v-4q0-3 3-3h14q3 0 3 3v4M2 17h20M4 12V6q0-1 1-1h14q1 0 1 1v6M7 12V9h4v3m2 0V9h4v3"/></svg>Un grand lit</li></ul>
    <p>Un grand lit entre deux lampes de chevet, une tête de lit en bois et des rideaux à tirer pour prolonger la matinée.</p>
    <div class="links">
@@ -51,7 +51,7 @@
    </div>
   </article><article class="reveal">
    <button type="button" class="photo" data-photo="5" data-group="twin" aria-haspopup="dialog"><img src="assets/twin.webp"  alt="Deux lits simples" class="shot-5 room-photo" loading="lazy"><span><svg class="icon zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M4 14v6h6m4 0h6v-6"/></svg></span></button>
-   <h3>Chambre twin</h3>
+   <h2><span class="ordinal">02</span>Chambre twin</h2>
    <ul class="spec"><li><svg class="icon area" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7 11V7h4m6 6v4h-4m4 0L7 7"/></svg>20 m²</li><li><svg class="icon people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.75"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 6"/></svg>2 adultes</li><li><svg class="icon bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19v-4q0-3 3-3h14q3 0 3 3v4M2 17h20M4 12V6q0-1 1-1h14q1 0 1 1v6M7 12V9h4v3m2 0V9h4v3"/></svg>Deux lits simples</li></ul>
    <p>Deux lits séparés, chacun avec sa lampe de chevet. Une chambre à partager entre amis ou collègues de passage à Kénitra.</p>
    <div class="links">

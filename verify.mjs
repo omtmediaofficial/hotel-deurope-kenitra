@@ -35,7 +35,13 @@ for (const file of pages) {
   assert.equal(new Set(data.groups.all).size,30)
   if (['index.html','en.html','ar.html'].includes(file)) {
     assert.equal(data.photos[data.groups.home[0]].file,'facade-diouri')
-    assert.ok(/class="slide active"[^>]*><img src="assets\/facade-diouri\.webp"/.test(page))
+    assert.ok(/class="slide active"[^>]*><picture><source [^>]*srcset="assets\/avenue-soir\.webp"><img src="assets\/facade-diouri\.webp"/.test(page))
+    assert.equal((page.match(/class="slide /g)||[]).length,data.groups.home.length)
+    assert.ok(page.includes('class="toggle"') && page.includes('class="scroll" href="#reservation"'))
+    assert.equal((page.match(/data-room="/g)||[]).length,2)
+    for(const [,targets] of page.matchAll(/aria-controls="([^"]+)"/g)) {
+      for (const id of targets.split(' ')) assert.ok(ids.includes(id),file+' controls '+id)
+    }
   }
   for(const [,id,group] of page.matchAll(/data-photo="(\d+)" data-group="([^"]+)"/g)){
     const ids=group==='gallery'?data.groups.all:data.groups[group]

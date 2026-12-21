@@ -42,6 +42,8 @@ const groups = {
   dining:[21,20,22,6,1,8,11], dishes:[...moroccan,10,9,16,17,15], all:photoOrder
 }
 const icons = {
+ arrow:'<path d="M2 12h19m-7-7 7 7-7 7"/>',
+ descend:'<path d="M12 2v19m-7-7 7 7 7-7"/>',
  up:'<path d="M12 20V4M5 11l7-7 7 7"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1"/>',
  globe:'<circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4.5" ry="9.6"/><path d="M2.5 12h19"/>',
@@ -144,45 +146,81 @@ for (const lang of Object.keys(paths)) {
    ${link('reservation',seeRates,'btn large')}
  </div>`
  const amenityStrip = ` <ul class="wrap amenities">${amenities.map(([key,item])=>`<li>${icon(key)}${item}</li>`).join('')}</ul>`
- const hero = ` <div class="intro">
-  <section class="hero">
-   <div class="copy">
-    <div class="location"><span>${icon('star')}${icon('star')}</span>${t('Kénitra, Maroc','Kenitra, Morocco','القنيطرة، المغرب')}</div>
-    <h1>${t('Hôtel','Hôtel','فندق')} <em>${t('D’Europe','D’Europe','أوروبا')}</em></h1>
-    <p>${t('Une adresse au cœur de Kénitra, à quelques pas de la gare et des rives du Sebou.','Stay in the heart of Kenitra, a short walk from the station and the banks of the Sebou.','في قلب القنيطرة، على بُعد خطوات من محطة القطار وضفاف نهر سبو.')}</p>
-    <a class="text-link" href="${route('chambres')}">${t('Découvrir les chambres','Explore our rooms','اكتشف الغرف')}</a>
-   </div>
-   <div class="show" role="region" aria-label="${t('Photos de l’hôtel','Hotel photos','صور الفندق')}">
+ const bookStay = t('Réserver mon séjour','Book my stay','احجز إقامتك')
+ const visitRooms = t('Découvrir les chambres','Explore the rooms','اكتشف الغرف')
+ const city = t('Kénitra','Kenitra','القنيطرة')
+ const avenue = t('Avenue Mohamed Diouri','Avenue Mohamed Diouri','شارع محمد الديوري')
+ const stars = `<div class="stars" aria-hidden="true">${icon('star')}${icon('star')}</div>`
+ const goldLink = (key,label)=>link(key,label+icon('arrow'),'btn gilt')
+ const locationLink = `<a class="address" href="${route('contact')}">${icon('pin')}${avenue}, ${city}</a>`
+ const homeSlide = (id,i) => {
+   const image = ph(id,i?'fetchpriority="low" decoding="async"':'fetchpriority="high"','100vw')
+   const wide = '<source media="(min-aspect-ratio: 1/1)" srcset="assets/avenue-soir.webp">'
+   return `<div class="slide ${i?'':'active'}" aria-hidden="${!!i}">${i?image:'<picture>'+wide+image+'</picture>'}</div>`
+ }
+ const hero = `<section class="hero show" aria-label="${t('Photos de l’hôtel','Hotel photos','صور الفندق')}">
     <div class="views">
-     ${groups.home.map((id,i)=>`<div class="slide ${i?'':'active'}" aria-hidden="${!!i}">${ph(id,i?'fetchpriority="low"':'fetchpriority="high"','(max-width:760px) 82vw, 40vw')}</div>`).join('')}
-     <button type="button" class="open-slide" data-photo="18" data-group="home" aria-haspopup="dialog" aria-label="${data.photos[18].alt}">${icon('zoom')}</button>
+     ${groups.home.map(homeSlide).join('')}
+     <button type="button" class="open-slide" data-photo="18" data-group="home" aria-haspopup="dialog" aria-label="${data.photos[18].alt}"></button>
     </div>
-    <div class="slide-foot" dir="ltr">
-     <div class="progress"><span id="current">01</span><div><i></i></div>${String(groups.home.length).padStart(2,'0')}</div>
-     ${navBtns}
-     <button class="toggle" aria-label="${data.pause}">${icon('pause')}${icon('play')}</button>
+    <div class="copy">
+      ${stars}
+      <h1>${t('Hôtel','Hôtel','فندق')} <em>${t('D’Europe','D’Europe','أوروبا')}</em></h1>
+      <p class="place">${city}<span></span>${t('Maroc','Morocco','المغرب')}</p>
+      <div class="hero-links">
+        ${goldLink('reservation',bookStay)}
+        ${link('chambres',visitRooms,'btn ghost')}
+      </div>
     </div>
-   </div>
-  </section>
- ${reserve}
- </div>`
+    <div class="hero-base">
+      ${locationLink}
+      <a class="scroll" href="#reservation" aria-label="${t('Choisir mes dates','Choose dates','اختيار التواريخ')}">${icon('descend')}</a>
+      <div class="slide-foot" dir="ltr">
+        <button class="toggle" aria-label="${data.pause}">${icon('pause')}${icon('play')}</button>
+        <button class="round" aria-label="${prev}" data-step="-1">${icon('arrow')}</button>
+        <div class="progress"><span id="current" aria-live="off">01</span><div><i></i></div>${String(groups.home.length).padStart(2,'0')}</div>
+        <button class="round" aria-label="${next}" data-step="1">${icon('arrow')}</button>
+      </div>
+    </div>
+  </section>${reserve}`
+
+ // Interior chapters share the navigation and masthead, with their own image and actions.
+ const chapter = (photo,eyebrow,title,actions='')=>`<section class="mast">
+   ${ph(photo,'fetchpriority="high"','100vw')}
+   <div class="mast-title">${lead(eyebrow,title)}${actions}</div>
+ </section>`
+ const hotelCover = chapter(19, names[0], t('L’Hôtel <em>D’Europe</em>','Hôtel <em>D’Europe</em>','فندق <em>أوروبا</em>'))
+ const roomsCover = chapter(0, t('Séjourner','Stay','الإقامة'), t('Nos <em>chambres</em>','Our <em>rooms</em>','<em>غرفنا</em>'))
+ const diningCover = chapter(27, names[2], t('À la <em>table</em> de l’hôtel','At the <em>hotel table</em>','على <em>مائدة الفندق</em>'),
+   `<div class="hero-links"><a class="btn gilt" href="tel:+212537371450">${icon('phone')}${t('Réserver une table','Reserve a table','احجز طاولة')}</a>
+   <a class="btn ghost" href="#carte">${t('Nos assiettes','Our dishes','أطباقنا')}</a></div>`)
+ const contactCover = chapter(20, t('Contact & accès','Contact & directions','الاتصال والوصول'),t('Nous <em>rejoindre</em>','Getting <em>here</em>','كيف <em>تصل إلينا</em>'))
+ // The hotel seal echoes the two stars and balcony rails on Avenue Mohamed Diouri.
+ const seal = `<svg class="seal" viewBox="0 0 150 150" aria-hidden="true" fill="none" stroke="currentColor">
+   <defs><path id="top-arc" d="M19 75a56 56 0 0 1 112 0"/><path id="lower-arc" d="M10 75a65 65 0 0 0 130 0"/></defs>
+   <circle cx="75" cy="75" r="73"/><circle cx="75" cy="75" r="68" stroke-width=".5"/><circle cx="75" cy="75" r="51"/>
+   <g stroke="none" fill="currentColor" text-anchor="middle" letter-spacing="2.6" font-family="DM,Arial,sans-serif" font-weight="700" font-size="10">
+    <text><textPath href="#top-arc" startOffset="50%">HÔTEL D’EUROPE</textPath></text>
+    <text><textPath href="#lower-arc" startOffset="50%">KÉNITRA · MAROC</textPath></text>
+    <path d="M15 71l3 4-3 4-3-4zm120 0 3 4-3 4-3-4zM68 30l1.5 4 4 .2-3.3 2.6 1.3 4-3.5-2.5-3.5 2.5 1.3-4-3.3-2.6 4-.2zm14 0 1.5 4 4 .2-3.3 2.6 1.3 4-3.5-2.5-3.5 2.5 1.3-4-3.3-2.6 4-.2z"/>
+   </g>
+   <path d="M38 106h74m-65 4h56m-61-4V51h19v-5h28v5h19v55M61 51h28M66 46v-3h18v3M42 94h66m-66 3h66m-42 9v-7h18v7m-9-7v7m-28 0v-7h14v7m28 0v-7h14v7"/>
+   ${[54,64,74,84].map(y=>`<path transform="translate(0 ${y})" d="M42 8h66M46 7V0h12v7M66 6V0h18v6H66m9 0V0m17 7V0h12v7M44 4h16M44 6h16m30-2h16M90 6h16"/>`).join('')}
+ </svg>`
  const story = ` <section class="wrap section story layout" id="hotel">
-  <div class="story-art reveal">${openPhoto(18,'hotel','fetchpriority="high"')}${openPhoto(19,'hotel')}</div>
+  <div class="story-art reveal">${seal}${openPhoto(18,'hotel','fetchpriority="high"')}${openPhoto(23,'hotel')}</div>
   <div class="reveal">
-   ${lead(names[0],t('Sur l’avenue <em>Mohamed Diouri</em>','On <em>Avenue Mohamed Diouri</em>','على <em>شارع محمد الديوري</em>'))}
+   ${heading(city,t('Sur l’avenue <em>Mohamed Diouri</em>','On <em>Avenue Mohamed Diouri</em>','على <em>شارع محمد الديوري</em>'))}
    <p>${t('Les stores rouges de la terrasse, les lettres de l’enseigne, les balcons qui donnent sur l’avenue… C’est ici, en plein centre de Kénitra, que vous trouverez l’Hôtel D’Europe.','Look for the red awnings over the terrace, the lettering above the door and the balconies facing the avenue. This is Hôtel D’Europe, right in the centre of Kenitra.','ستتعرّف على فندق أوروبا في وسط القنيطرة من المظلّات الحمراء فوق التراس، وحروف اللافتة عند المدخل والشرفات المطلّة على الشارع.')}</p>
    <p>${t('Le nom de l’hôtel figure déjà sur d’anciennes cartes postales de la ville. Aujourd’hui, la réception vous accueille de jour comme de nuit, en français, en arabe et en anglais.','The hotel’s name appears on vintage postcards of Kenitra. Today, the reception team welcomes you around the clock in French, Arabic and English.','يظهر اسم الفندق على بطاقات بريدية قديمة للمدينة. واليوم نستقبلك على مدار الساعة بالعربية والفرنسية والإنجليزية.')}</p>
    <a class="text-link" href="${route('contact')}">${icon('pin')}${t('Comment venir','Getting here','كيفية الوصول')}</a>
   </div>
  </section>`
  const roomList = ` <section class="section wrap" id="chambres">
-  <div class="section-title reveal">
-   ${lead(t('Séjourner','Stay','الإقامة'),t('Nos <em>chambres</em>','Our <em>rooms</em>','<em>غرفنا</em>'))}
-  </div>
   <div class="room-grid">
   ${choices.map(([id,label,bed,copy],i)=>`<article class="reveal">
    ${openPhoto(id,i?'twin':'double')}
-   <h3>${label}</h3>
+   <h2><span class="ordinal">0${i+1}</span>${label}</h2>
    <ul class="spec"><li>${icon('area')}${t('20 m²','20 m²','20 م²')}</li><li>${icon('people')}${t('2 adultes','2 adults','شخصان')}</li><li>${icon('bed')}${bed}</li></ul>
    <p>${copy}</p>
    <div class="links">
@@ -195,11 +233,10 @@ for (const lang of Object.keys(paths)) {
  const restaurant = ` <section class="dining" id="restaurant">
   <div class="wrap section layout">
    <div class="reveal">
-    ${lead(names[2],t('À la <em>table</em> de l’hôtel','At the <em>hotel table</em>','على <em>مائدة الفندق</em>'))}
+    ${heading(t('Le restaurant','The restaurant','المطعم'),t('Côté <em>avenue</em>','Along the <em>avenue</em>','على <em>الشارع</em>'))}
     <p>${t('Le matin, prenez le temps d’un petit-déjeuner à la carte sur la terrasse. À midi et le soir, retrouvez la cuisine marocaine et les saveurs de l’Atlantique dans nos deux restaurants.','Start the morning with an à la carte breakfast on the terrace. At lunch and dinner, explore Moroccan cooking and flavours from the Atlantic in our two restaurants.','ابدأ صباحك بفطور حسب الطلب على التراس. وفي الغداء والعشاء، اكتشف المطبخ المغربي ونكهات المحيط الأطلسي في مطعمَي الفندق.')}</p>
     <p>${t('En salle, les tables longent les fenêtres ouvertes sur l’avenue Mohamed Diouri. Le soir, retrouvez-vous au bar autour d’un verre.','Tables in the dining room line the windows facing Avenue Mohamed Diouri. In the evening, meet for a drink at the bar.','تصطف الطاولات بمحاذاة النوافذ المطلة على شارع محمد الديوري. وفي المساء يمكنكم الاستمتاع بمشروب في البار.')}</p>
-    <div class="links"><a class="btn" href="tel:+212537371450">${icon('phone')}${t('Réserver une table','Call to book a table','حجز طاولة')}</a>
-    <a class="text-link" href="#carte">${t('Nos assiettes','Our dishes','أطباقنا')}</a></div>
+    <div class="links"><button class="text-link" data-photo="20" data-group="dining">${t('Voir la terrasse','See the terrace','شاهد التراس')}${icon('arrow')}</button></div>
    </div>
    <div class="food-art reveal">${openPhoto(21,'dining','fetchpriority="high"')}${openPhoto(26,'dishes')}</div>
   </div>
@@ -219,7 +256,7 @@ for (const lang of Object.keys(paths)) {
  const contacts = ` <section class="contact" id="contact">
   <div class="wrap section layout">
    <div>
-    ${lead(t('Contact & accès','Contact & directions','الاتصال والوصول'),t('Nous <em>rejoindre</em>','Getting <em>here</em>','كيفية <em>الوصول</em>'))}
+    ${heading(t('Adresse','Address','العنوان'),t('Au cœur de <em>Kénitra</em>','Central <em>Kenitra</em>','في قلب <em>القنيطرة</em>'))}
     <address>${t('Avenue Mohamed Diouri, centre-ville<br>14000 Kénitra, Maroc','Avenue Mohamed Diouri, city centre<br>14000 Kenitra, Morocco','شارع محمد الديوري، وسط المدينة<br>القنيطرة 14000، المغرب')}</address>
     <a class="text-link" href="${directions}" ${external}>${icon('pin')}${mapText}</a>
    </div>
@@ -240,17 +277,49 @@ for (const lang of Object.keys(paths)) {
    <button class="text-link" data-photo="18" data-group="hotel">${t('Repérer la façade','See the building','شاهد الواجهة')}</button>
   </div>
  </section>`
- const guideArt = `<img src="assets/mehdia.webp" alt="${t('Illustration de la côte de Mehdia au coucher du soleil','Illustration of the Mehdia coast at sunset','رسم لساحل المهدية عند الغروب')}" width="1024" height="1280">`
+ const guideArt = `<img loading="lazy" src="assets/mehdia.webp" alt="${t('Illustration de la côte de Mehdia au coucher du soleil','Illustration of the Mehdia coast at sunset','رسم لساحل المهدية عند الغروب')}" width="1024" height="1280">`
  const previewStory = `<section class="wrap section story layout">
-   <div class="story-art reveal">${openPhoto(20,'dining')}${openPhoto(19,'hotel')}</div>
+   <div class="story-art reveal">${seal}${openPhoto(18,'hotel')}${openPhoto(19,'hotel')}</div>
    <div class="reveal">
     ${heading(names[0],t('Bienvenue à <em>Kénitra</em>','Welcome to <em>Kenitra</em>','أهلًا بكم في <em>القنيطرة</em>'))}
     <p>${t('Sur l’avenue Mohamed Diouri, poussez la porte de l’Hôtel D’Europe. La réception vous accueille à toute heure. Le matin, la terrasse offre une place au premier rang sur la vie du quartier.','Step inside Hôtel D’Europe on Avenue Mohamed Diouri. Our reception team is here around the clock. In the morning, pull up a chair on the terrace and watch the neighbourhood come to life.','ادخل فندق أوروبا في شارع محمد الديوري، حيث يستقبلك فريقنا على مدار الساعة. وفي الصباح، استمتع من التراس بمشاهدة الحي وهو يستيقظ.')}</p>
     ${link('hotel',t('Découvrir l’hôtel','Discover the hotel','اكتشف الفندق'))}
    </div>
  </section>`
- const highlights = `<section class="wrap section features">
-   ${[ ['chambres',2,names[1]],['restaurant',26,names[2]],['kenitra',null,t('Explorer Kénitra','Explore Kenitra','اكتشف القنيطرة')] ].map(([id,p,name])=>`<a href="${route(id)}" class="chapter reveal"><div>${p==null?guideArt:ph(p)}</div><h2>${name}</h2></a>`).join('')}
+ const roomPreview = `<section class="room-preview">
+    <div class="room-scene">
+     ${choices.map(([id],i)=>`<div id="look-${i}" ${i?'hidden':''}>${openPhoto(id,i?'twin':'double')}</div>`).join('')}
+    </div>
+    <div class="room-summary">
+      <p class="label">${t('Nos chambres','Our rooms','غرفنا')}</p>
+      <div class="room-switch" role="group" aria-label="${rooms}">
+       ${choices.map(([,label],i)=>`<button type="button" aria-pressed="${!i}" data-room="${i}" aria-controls="look-${i} room-${i}"><span class="ordinal">0${i+1}</span>${label}${icon('arrow')}</button>`).join('')}
+      </div>
+      ${choices.map(([,label,bed,copy],i)=>`<div id="room-${i}" class="room-taster" ${i?'hidden':''}>
+        <p>${copy}</p>
+        ${goldLink(i?'chambre-twin':'chambre-double',t('Voir la chambre','View room','شاهد الغرفة'))}
+      </div>`).join('')}
+    </div>
+   </section>`
+ const tasting = `<section class="wrap section layout tasting">
+    <div class="reveal">
+      ${heading(names[2],t('Du thé du matin <em>au dîner</em>','From morning tea <em>to dinner</em>','من شاي الصباح <em>إلى العشاء</em>'))}
+      <p>${t('Un petit-déjeuner en terrasse, un poulet au citron et aux olives ou un poisson grillé à partager. La table de l’hôtel fait la part belle aux saveurs du Maroc et de l’Atlantique.','Start the day with breakfast on the terrace. Come back for chicken with lemon and olives or grilled fish to share, inspired by the Moroccan coast.','ابدأ يومك بفطور على التراس وعد لتذوق الدجاج بالحامض والزيتون أو السمك المشوي، من نكهات المطبخ المغربي والساحل الأطلسي.')}</p>
+      ${link('restaurant',t('Explorer le restaurant','Explore the restaurant','اكتشف المطعم')+icon('arrow'))}
+    </div>
+    <div class="tableau reveal">${openPhoto(26,'dishes')}${openPhoto(22,'dining')}</div>
+ </section>`
+ const local = `<section class="local">
+   ${guideArt}
+   <div class="wrap reveal">
+     ${heading(t('Carnet de voyage','Local guide','دليل المدينة'),t('De Kénitra <em>à l’océan</em>','Kenitra <em>to the coast</em>','من القنيطرة <em>إلى المحيط</em>'))}
+     ${link('kenitra',t('Explorer Kénitra','Explore Kenitra','اكتشف القنيطرة')+icon('arrow'),'btn ghost')}
+   </div>
+ </section>`
+ const photoStrip = `<section class="wrap section photo-strip">
+    <div class="strip-title">${heading(names[4],t('Instants <em>D’Europe</em>','Moments at <em>Hôtel D’Europe</em>','لحظات من <em>فندق أوروبا</em>'))}
+     ${link('galerie',t('Toute la galerie','Full gallery','كل الصور')+icon('arrow'))}</div>
+    <div class="frames">${[20,4,24,21].map(id=>openPhoto(id)).join('')}</div>
  </section>`
  const stayStrip = `<section class="endnote"><div class="wrap">
   <h2>${t('Votre séjour <em>à Kénitra</em>','Your stay <em>in Kenitra</em>','إقامتك <em>بالقنيطرة</em>')}</h2>
@@ -271,7 +340,7 @@ for (const lang of Object.keys(paths)) {
   const groupIds=i?[0,12,13]:[4,14]
   const title = i?t('Chambre <em>twin</em>','Twin <em>room</em>','غرفة <em>بسريرين</em>'):t('Chambre <em>double</em>','Double <em>room</em>','غرفة <em>مزدوجة</em>')
   return `<section class="suite">
-   <div class="suite-photo">${openPhoto(photo,group)}</div>
+   <div class="suite-photo">${openPhoto(photo,group,'fetchpriority="high"')}<div class="room-index" dir="ltr">0${i+1} / 02</div></div>
    <div class="suite-copy">
     ${lead(link('chambres',names[1],'back-link'),title)}
     <ul class="spec"><li>${icon('area')}${t('20 m²','20 m²','20 م²')}</li><li>${icon('people')}${t('2 adultes','2 adults','شخصان')}</li><li>${icon('bed')}${bed}</li></ul>
@@ -338,7 +407,7 @@ for (const lang of Object.keys(paths)) {
      <p class="direct">${t('Réservation par téléphone','Book by phone','الحجز عبر الهاتف')}</p>
      <div class="phone-row">${icon('phone')}${phone()}${phone(1)}</div>
    </section>
-   <div class="booking-image">${ph(4,'fetchpriority="high"')}</div>
+   <div class="booking-image">${ph(4,'fetchpriority="high"')}<div>${stars}<p>Hôtel D’Europe</p>${locationLink}</div></div>
  </div>`
  const bookingFaq = `<section class="wrap section layout faq" id="questions">
     <div>${heading(t('Conditions','Terms','الشروط'),t('Bon à <em>savoir</em>','Good to <em>know</em>','قبل <em>الحجز</em>'))}</div>
@@ -346,15 +415,15 @@ for (const lang of Object.keys(paths)) {
  </section>`
 
  const pages = {
-  home: [home,hero+previewStory+amenityStrip+highlights,'facade-diouri',homeDescription],
-  hotel: [names[0],story+amenityStrip+hotelDetails+stayStrip,'facade-diouri',t('Retrouvez les stores rouges de l’Hôtel D’Europe sur l’avenue Mohamed Diouri et découvrez les services de la réception.','Find the red awnings on Avenue Mohamed Diouri and discover our hotel services.','اكتشف خدمات الفندق على شارع محمد الديوري في قلب القنيطرة.')],
-  chambres: [rooms,roomList+reserve+bookingFaq,'double-jour',t('Comparez les chambres doubles et twin de 20 m² au centre de Kénitra. Photos, lits, équipements et tarifs indicatifs.','Compare double and twin rooms in central Kenitra. Photos, amenities and guide prices.','قارن الغرف المزدوجة والغرف بسريرين في وسط القنيطرة واستعرض صورها.')],
+  home: [home,hero+previewStory+roomPreview+amenityStrip+tasting+local+photoStrip,'facade-diouri',homeDescription],
+  hotel: [names[0],hotelCover+story+amenityStrip+hotelDetails+stayStrip,'facade-diouri',t('Retrouvez les stores rouges de l’Hôtel D’Europe sur l’avenue Mohamed Diouri et découvrez les services de la réception.','Find the red awnings on Avenue Mohamed Diouri and discover our hotel services.','اكتشف خدمات الفندق على شارع محمد الديوري في قلب القنيطرة.')],
+  chambres: [rooms,roomsCover+roomList+reserve+bookingFaq,'double-jour',t('Comparez les chambres doubles et twin de 20 m² au centre de Kénitra. Photos, lits, équipements et tarifs indicatifs.','Compare double and twin rooms in central Kenitra. Photos, amenities and guide prices.','قارن الغرف المزدوجة والغرف بسريرين في وسط القنيطرة واستعرض صورها.')],
   'chambre-double': [choices[0][1],roomPage(0),'double-jour',choices[0][3]],
   'chambre-twin': [choices[1][1],roomPage(1),'twin',choices[1][3]],
-  restaurant: [names[2],restaurant+breakfast+table+dishes,'salle-restaurant',t('Petit-déjeuner en terrasse, cuisine marocaine, poisson, paella et bar en soirée. Découvrez la table de l’Hôtel D’Europe à Kénitra.','Explore our terrace, Moroccan cooking, seafood dishes and evening bar in Kenitra.','تعرّف على تراس الفندق والمطبخ المغربي وأطباق البحر والبار في القنيطرة.')],
+  restaurant: [names[2],diningCover+restaurant+breakfast+table+dishes,'salle-restaurant',t('Petit-déjeuner en terrasse, cuisine marocaine, poisson, paella et bar en soirée. Découvrez la table de l’Hôtel D’Europe à Kénitra.','Explore our terrace, Moroccan cooking, seafood dishes and evening bar in Kenitra.','تعرّف على تراس الفندق والمطبخ المغربي وأطباق البحر والبار في القنيطرة.')],
   kenitra: [t('Découvrir Kénitra','Explore Kenitra','اكتشف القنيطرة'),guide+stayStrip,'mehdia',t('Du Sebou au lac de Sidi Boughaba en passant par la plage et la kasbah de Mehdia, quatre idées de visite depuis l’hôtel.','A guide to the Sebou river, Mehdia beach, the kasbah and Sidi Boughaba.','دليل نهر سبو وشاطئ المهدية والقصبة وبحيرة سيدي بوغابة.')],
   galerie: [names[4],gallery+stayStrip,'facade-diouri',t('Les photos des chambres, de la terrasse, des restaurants et des plats de l’Hôtel D’Europe à Kénitra.','Explore photos of the rooms, terrace, restaurants and food at Hôtel D’Europe Kenitra.','صور الغرف والتراس والمطاعم والأطباق في فندق أوروبا القنيطرة.')],
-  contact: [names[5],contacts+arrival+faqSection,'',t('Adresse, téléphones, itinéraire depuis la gare et informations pratiques pour votre arrivée à Kénitra.','Phone numbers, directions from the station and information for your arrival in Kenitra.','أرقام الهاتف والمسار من المحطة ومعلومات عملية قبل الوصول إلى القنيطرة.')],
+  contact: [names[5],contactCover+contacts+arrival+faqSection,'',t('Adresse, téléphones, itinéraire depuis la gare et informations pratiques pour votre arrivée à Kénitra.','Phone numbers, directions from the station and information for your arrival in Kenitra.','أرقام الهاتف والمسار من المحطة ومعلومات عملية قبل الوصول إلى القنيطرة.')],
   reservation: [t('Réservation','Reservations','الحجز'),bookingPage+bookingFaq,'double-soir',t('Préparez votre séjour à Kénitra. Vérifiez les disponibilités sur Booking.com ou appelez la réception.','Plan your stay in Kenitra. Check availability on Booking.com or call reception.','اختر تواريخ إقامتك وتحقّق من التوفر على Booking.com أو اتصل بالاستقبال.')]
  }
  for(const [key,[name,body,cover,desc]] of Object.entries(pages)){
@@ -383,7 +452,7 @@ for (const lang of Object.keys(paths)) {
  <script type="application/json" id="page-data">${JSON.stringify(data)}</script>
  <script src="main.js" defer></script>
 </head>
-<body class="page-${key}">
+<body class="page-${key}${['home','hotel','chambres','restaurant','contact'].includes(key)?' over-photo':''}">
 <a class="skip" href="#main">${t('Aller au contenu','Skip to content','انتقل للمحتوى')}</a>
 <header tabindex="-1">
  <a href="${route('home')}" class="brand">${logo}</a>

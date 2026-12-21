@@ -20,7 +20,7 @@
  <script type="application/json" id="page-data">{"groups":{"home":[18,19,0,22,20],"hotel":[18,19,23,7,3],"twin":[5,0,12,13],"double":[2,4,14],"dining":[21,20,22,6,1,8,11],"dishes":[24,26,27,25,28,29,10,9,16,17,15],"all":[18,19,2,22,5,21,20,26,23,7,3,0,4,12,13,14,1,6,8,11,24,25,27,28,29,10,9,16,17,15]},"photos":[{"file":"twin-soir","category":1,"alt":"Twin room at dusk"},{"file":"terrasse","category":2,"alt":"Terrace overlooking the avenue"},{"file":"double-jour","category":1,"alt":"Double room in daylight"},{"file":"enseigne","category":0,"alt":"Hotel entrance"},{"file":"double-soir","category":1,"alt":"Bedside lights"},{"file":"twin","category":1,"alt":"Two single beds"},{"file":"salle","category":2,"alt":"Dining room"},{"file":"facade","category":0,"alt":"Avenue Mohamed Diouri"},{"file":"carte","category":2,"alt":"At the hotel restaurant"},{"file":"paella","category":3,"alt":"Seafood paella"},{"file":"poisson","category":3,"alt":"Grilled fish and vegetables"},{"file":"bar","category":2,"alt":"The bar in the evening"},{"file":"twin-jour","category":1,"alt":"Twin room in daylight"},{"file":"bureau","category":1,"alt":"Desk by the window"},{"file":"double-rouge","category":1,"alt":"Another double room"},{"file":"fruits","category":3,"alt":"Fresh fruit plate"},{"file":"pates","category":3,"alt":"Pasta with shellfish"},{"file":"riz","category":3,"alt":"Rice, prawns and shellfish"},{"file":"facade-diouri","category":0,"alt":"Hôtel D’Europe on Avenue Mohamed Diouri"},{"file":"reception","category":0,"alt":"The reception desk"},{"file":"terrasse-avenue","category":2,"alt":"The terrace on Avenue Mohamed Diouri"},{"file":"salle-restaurant","category":2,"alt":"Dining room overlooking the avenue"},{"file":"petit-dejeuner","category":3,"alt":"Breakfast with Moroccan tea"},{"file":"entree-hotel","category":0,"alt":"From the entrance to reception"},{"file":"salade-thon","category":3,"alt":"Tomato and tuna salad"},{"file":"tajine-pois-chiches","category":3,"alt":"Tagine with chickpeas"},{"file":"poulet-citron","category":3,"alt":"Chicken with lemon and olives"},{"file":"tajine-pruneaux","category":3,"alt":"Prune and almond tagine"},{"file":"tajine-poivrons","category":3,"alt":"Tagine with sweet peppers"},{"file":"tajine-legumes","category":3,"alt":"Vegetable and olive tagine"}],"fields":["Check-in","Check-out","Guests"],"adults":"Adults","rooms":"Rooms","prev":"Previous","next":"Next","locale":"en-GB","pause":"Pause slideshow","play":"Play slideshow","days":["Mo","Tu","We","Th","Fr","Sa","Su"]}</script>
  <script src="main.js" defer></script>
 </head>
-<body class="page-chambres">
+<body class="page-chambres over-photo">
 <a class="skip" href="#main">Skip to content</a>
 <header tabindex="-1">
  <a href="en.html" class="brand"><img class="logo" src="assets/marque.webp" width="720" height="240" alt="Hôtel D’Europe"></a>
@@ -35,14 +35,14 @@
  </div>
 </header>
 <main id="main">
-  <section class="section wrap" id="chambres">
-  <div class="section-title reveal">
-   <p class="label">Stay</p><h1>Our <em>rooms</em></h1>
-  </div>
+ <section class="mast">
+   <img src="assets/twin-soir.webp"  alt="Twin room at dusk" class="shot-0 room-photo" fetchpriority="high">
+   <div class="mast-title"><p class="label">Stay</p><h1>Our <em>rooms</em></h1></div>
+ </section> <section class="section wrap" id="chambres">
   <div class="room-grid">
   <article class="reveal">
    <button type="button" class="photo" data-photo="2" data-group="double" aria-haspopup="dialog"><img src="assets/double-jour.webp"  alt="Double room in daylight" class="shot-2 room-photo" loading="lazy"><span><svg class="icon zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M4 14v6h6m4 0h6v-6"/></svg></span></button>
-   <h3>Double room</h3>
+   <h2><span class="ordinal">01</span>Double room</h2>
    <ul class="spec"><li><svg class="icon area" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7 11V7h4m6 6v4h-4m4 0L7 7"/></svg>20 m²</li><li><svg class="icon people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.75"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 6"/></svg>2 adults</li><li><svg class="icon bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19v-4q0-3 3-3h14q3 0 3 3v4M2 17h20M4 12V6q0-1 1-1h14q1 0 1 1v6M7 12V9h4v3m2 0V9h4v3"/></svg>One double bed</li></ul>
    <p>A double bed framed by reading lamps, a wooden headboard and curtains to draw for a slow morning.</p>
    <div class="links">
@@ -51,7 +51,7 @@
    </div>
   </article><article class="reveal">
    <button type="button" class="photo" data-photo="5" data-group="twin" aria-haspopup="dialog"><img src="assets/twin.webp"  alt="Two single beds" class="shot-5 room-photo" loading="lazy"><span><svg class="icon zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M4 14v6h6m4 0h6v-6"/></svg></span></button>
-   <h3>Twin room</h3>
+   <h2><span class="ordinal">02</span>Twin room</h2>
    <ul class="spec"><li><svg class="icon area" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7 11V7h4m6 6v4h-4m4 0L7 7"/></svg>20 m²</li><li><svg class="icon people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.75"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 6"/></svg>2 adults</li><li><svg class="icon bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19v-4q0-3 3-3h14q3 0 3 3v4M2 17h20M4 12V6q0-1 1-1h14q1 0 1 1v6M7 12V9h4v3m2 0V9h4v3"/></svg>Two single beds</li></ul>
    <p>Two separate beds, each with its own bedside lamp. A room to share with a friend or colleague while in Kenitra.</p>
    <div class="links">

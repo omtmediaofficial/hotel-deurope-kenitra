@@ -14,6 +14,12 @@ node verify.mjs
 
 Le générateur `build.mjs` contient les textes, les coordonnées, les liens de navigation et le modèle HTML commun. Mettre à jour les trois traductions au même endroit puis relancer la génération. Les fichiers `dist/style.css` et `dist/main.js` sont les sources des styles et des interactions. Conserver le dossier `dist/assets/` pour les photographies et les polices locales.
 
+## Direction visuelle et interactions
+
+L’accueil s’ouvre sur cinq photos en plein écran. Le visuel horizontal `avenue-soir.webp` est une adaptation par IA des vues de la façade, élargie et éclairée au crépuscule. Le portrait fourni `facade-diouri.webp` ouvre le diaporama en format vertical et reste disponible dans la galerie. Le cachet de l’hôtel reprend les balcons et les deux étoiles de la façade.
+
+Les flèches, le balayage et les touches gauche et droite permettent de changer de photo. Une intervention manuelle suspend le défilement automatique. Avec la préférence de réduction des animations, le diaporama attend une action du visiteur. La sélection de chambre sur l’accueil affiche sa photo et son lien de détail.
+
 ## Hébergement
 
 Sur Vercel, importer ce dépôt depuis sa racine. Le fichier `vercel.json` indique la commande de génération et le dossier de sortie. Sur un hébergement statique, transférer tout le contenu de `dist/` en conservant les sous-dossiers.
