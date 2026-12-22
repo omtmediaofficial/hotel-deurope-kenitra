@@ -2,8 +2,6 @@ import {simulate} from './requests.mjs';
 import {quote,personTax,localNow,validTable} from './stay.mjs';
 const $ = (q, el=document) => el.querySelector(q);
 const $$ = (q, el=document) => [...el.querySelectorAll(q)];
-const chickenImage = 'https://i.ibb.co/fzq57nKj/IMG-7172.jpg';
-$('img[src*="poulet-citron.webp"]').forEach(img => { img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.src = chickenImage; });
 const strings = JSON.parse($('#page-data').textContent);
 const language = document.documentElement.lang;
 const tr = (fr, en, ar) => ({fr,en,ar})[language];
@@ -352,7 +350,7 @@ if(kind==='table'){
 }
 if(requestForm){
   // Keep a click on the current page's booking link from clearing an in-progress form.
-  for(const link of $('.booking-tabs a[aria-current],header .actions .btn,.foot-contact a')){
+  for(const link of $$('.booking-tabs a[aria-current],header .actions .btn,.foot-contact a')){
     if(link.pathname===location.pathname)link.addEventListener('click',e=>{
       if(requestForm.hidden||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
       e.preventDefault();
@@ -453,7 +451,7 @@ $$('[data-filter]').forEach(btn=>btn.onclick=()=>filterPhotos(+btn.dataset.filte
 if (more) filterPhotos();
 function imageFor(i){
   const photo=strings.photos[i], img=new Image();
-  img.src=photo.file==='poulet-citron' ? chickenImage : 'assets/'+photo.file+'.webp';
+  img.src='assets/'+photo.file+'.webp';
   img.alt=photo.alt;
   img.className='shot-'+i+(photo.category===1?' room-photo':'');
   return img;
