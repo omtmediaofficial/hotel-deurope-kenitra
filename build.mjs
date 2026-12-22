@@ -1,6 +1,7 @@
 // Small static renderer. All languages use the same markup and behaviour.
 import { writeFileSync } from 'node:fs'
 
+import {rates} from './dist/stay.mjs'
 const paths = {fr: 'index.html', en: 'en.html', ar: 'ar.html'}
 const photos = [
  ['twin-soir',1,'La chambre à deux lits en soirée','Twin room at dusk','غرفة بسريرين في المساء'],
@@ -12,7 +13,7 @@ const photos = [
  ['salle',2,'La salle du restaurant','Dining room','قاعة المطعم'],
  ['facade',0,'L’avenue Mohamed Diouri','Avenue Mohamed Diouri','شارع محمد الديوري'],
  ['carte',2,'À la table de l’hôtel','At the hotel restaurant','على مائدة الفندق'],
- ['paella',3,'Paella aux fruits de mer','Seafood paella','بايلا بفواكه البحر'],
+ ['tajine-legumes',3,'Tajine de légumes aux olives','Vegetable and olive tagine','طاجين الخضر والزيتون'],
  ['poisson',3,'Poisson grillé et légumes','Grilled fish and vegetables','سمك مشوي وخضر'],
  ['bar',2,'Le bar en soirée','The bar in the evening','البار مساءً'],
  ['twin-jour',1,'La chambre Twin de jour','Twin room in daylight','غرفة بسريرين نهارًا'],
@@ -31,17 +32,22 @@ const photos = [
  ['tajine-pois-chiches',3,'Tajine aux pois chiches','Tagine with chickpeas','طاجين بالحمص'],
  ['poulet-citron',3,'Poulet au citron et aux olives','Chicken with lemon and olives','دجاج بالحامض والزيتون'],
  ['tajine-pruneaux',3,'Tajine aux pruneaux et aux amandes','Prune and almond tagine','طاجين بالبرقوق واللوز'],
- ['tajine-poivrons',3,'Tajine aux poivrons','Tagine with sweet peppers','طاجين بالفلفل الملوّن'],
- ['tajine-legumes',3,'Tajine de légumes aux olives','Vegetable and olive tagine','طاجين الخضر والزيتون']
+ ['tajine-poivrons',3,'Tajine aux poivrons','Tagine with sweet peppers','طاجين بالفلفل الملوّن']
+
 ]
 // The same order is used for the visible gallery and its full-screen viewer.
-const photoOrder = [18,19,2,22,5,21,20,26,23,7,3,0,4,12,13,14,1,6,8,11,24,25,27,28,29,10,9,16,17,15]
-const moroccan = [24,26,27,25,28,29]
+const photoOrder = [18,19,2,22,5,21,20,26,23,7,3,0,4,12,13,14,1,6,8,11,24,25,27,28,9,10,16,17,15]
+const moroccan = [24,26,27,25,28,9]
 const groups = {
-  home:[18,19,0,22,20], hotel:[18,19,23,7,3], twin:[5,0,12,13], double:[2,4,14],
-  dining:[21,20,22,6,1,8,11], dishes:[...moroccan,10,9,16,17,15], all:photoOrder
+  home:[18,19,0,20], hotel:[18,19,23,7,3], twin:[5,0,12,13], double:[2,4,14],
+  dining:[21,20,22,6,1,8,11], dishes:[...moroccan,10,16,17,15], all:photoOrder
 }
 const icons = {
+ bath:'<path d="M2 12h20m-19 0 1 5q0 2 3 2h10q3 0 3-2l1-5M6 19v2m12-2v2M5 12V5q1-5 5-1l1 1m-3 2 5-4"/>',
+ monitor:'<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 21h10m-5-3v3"/>',
+ wardrobe:'<rect x="4" y="2" width="16" height="19" rx="1"/><path d="M12 2v19m-3-11v3m6-3v3"/>',
+ towel:'<path d="M2 5h20M6 5v16h12V5M6 17h12M9 5v9"/>',
+ door:'<path d="M5 16V5q7-6 14 0v11M12 2v12M2 14h20M3 21h18M5 14v7m4-7v7m6-7v7m4-7v7"/>',
  arrow:'<path d="M2 12h19m-7-7 7 7-7 7"/>',
  descend:'<path d="M12 2v19m-7-7 7 7 7-7"/>',
  up:'<path d="M12 20V4M5 11l7-7 7 7"/>',
@@ -68,7 +74,7 @@ const icons = {
 const icon = name => `<svg class="icon ${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
 const logo = `<img class="logo" src="assets/marque.webp" width="720" height="240" alt="Hôtel D’Europe">`
 const phone = (suffix=0) => `<a dir="ltr" href="tel:+21253737145${suffix}">05 37 37 14 5${suffix}</a>`
-const bookingURL = 'https://www.booking.com/hotel/ma/d-europe-centre-ville'
+const categories = ['double','twin']
 const map = q => 'https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(q)
 const directions = map('Hôtel D’Europe Centre Ville, Avenue Mohamed Diouri, Kénitra, Maroc')
 const external = 'target="_blank" rel="noopener noreferrer"'
@@ -77,16 +83,16 @@ for (const lang of Object.keys(paths)) {
  const t = (...texts) => texts[l]
  const ph = (id,extra='',sizes='(max-width:760px) 92vw, 44vw') => {
    const {file,category,alt} = data.photos[id]
-   const width=({18:854,22:1536,29:1247})[id] || 1600
-   const responsive=id<18 ? '' : `srcset="assets/${file}-720.webp 720w, assets/${file}.webp ${width}w" sizes="${sizes}"`
+   const width=({18:854,22:1536,9:1247})[id] || 1600
+   const responsive=id<18 && id!==9 ? '' : `srcset="assets/${file}-720.webp 720w, assets/${file}.webp ${width}w" sizes="${sizes}"`
    return `<img src="assets/${file}.webp" ${responsive} alt="${alt}" class="shot-${id} ${category===1?'room-photo':''}" ${extra||'loading="lazy"'}>`
  }
  const openPhoto = (id,group='all',extra='',hidden=false)=>`<button type="button" class="photo"${hidden?' hidden':''} data-photo="${id}" data-group="${group}" aria-haspopup="dialog">${ph(id,extra,group==='gallery'?'(max-width:760px) 44vw, 29vw':undefined)}<span>${icon('zoom')}</span></button>`
  const close = t('Fermer','Close','إغلاق')
  const dismiss = `<button type="button" class="round dismiss" aria-label="${close}" data-dismiss>${icon('close')}</button>`
- const call = t('Appeler la réception','Call reception','الاتصال بالاستقبال')
+ const call = t('Réception','Reception','الاستقبال')
  const book = t('Réserver','Book now','احجز الآن')
- const seeRates = t('Voir les disponibilités','Check availability','عرض التوافر')
+ const seeRates = t('Choisir ma chambre','Choose my room','اختر غرفتك')
  const stay = t('Votre séjour','Your stay','إقامتك')
  const prev = t('Précédent','Previous','السابق')
  const next = t('Suivant','Next','التالي')
@@ -128,9 +134,9 @@ for (const lang of Object.keys(paths)) {
  ]
  const mapText = t('Voir sur Google Maps','Open in Google Maps','افتح في خرائط Google')
  const faq = [
-  [t('Comment réserver une chambre ?','How can I book a room?','كيف أحجز غرفة؟'),t('Appelez la réception ou choisissez vos dates sur ce site, puis terminez votre réservation sur Booking.com. Pour une literie précise, contactez-nous avant de réserver.','Call reception or select your dates here and finish booking on Booking.com. For a specific bed arrangement please call us before booking.','اتصل بالاستقبال أو اختر تواريخك هنا وأكمل الحجز على Booking.com. إذا كنت تفضّل نوع سرير محدّدًا، فاتصل بنا قبل الحجز.')],
-  [t('Quel est le tarif pour deux personnes ?','What is the rate for two guests?','ما هو سعر الإقامة لشخصين؟'),t('Comptez environ 554 à 629 MAD par nuit pour deux adultes, à titre indicatif. Les tarifs, taxes, conditions d’annulation et prestations incluses varient selon la date et l’offre choisie.','A guide price is 554–629 MAD per night for two adults. Rates, taxes, cancellation terms and inclusions vary by date and plan.','تتراوح الأسعار التقريبية بين 554 و629 درهمًا لليلة لشخصين بالغين. تختلف الأسعار والضرائب وشروط الإلغاء والخدمات المشمولة بحسب التواريخ والعرض.')],
-  [t('Le petit-déjeuner est-il inclus ?','Is breakfast included?','هل الفطور مشمول؟'),t('Le petit-déjeuner est servi à la carte. Certains tarifs l’incluent. Vérifiez la formule au moment de réserver.','Breakfast is served à la carte. Some rates include it, so please check your booking details.','نقدّم الفطور حسب الطلب، وتشمله بعض العروض. تحقّق من تفاصيل عرضك عند الحجز.')],
+  [t('Comment réserver une chambre ?','How can I book a room?','كيف أحجز غرفة؟'),t('Sélectionnez les dates, le nombre de voyageurs et le type de chambre pour voir le montant estimé. Le formulaire est en démonstration. Seule la réception peut confirmer un séjour.','Choose dates, guests and a room type to see the estimated total. The form is in demo mode. Only reception can confirm a stay.','حدد التواريخ وعدد النزلاء ونوع الغرفة لمعرفة التكلفة التقديرية. النموذج تجريبي، والاستقبال وحده يؤكد الحجز.')],
+  [t('Comment est calculé le prix ?','How is the price calculated?','كيف تُحسب التكلفة؟'),t('Le tarif de la chambre est multiplié par le nombre de chambres et de nuits. La taxe de séjour estimée est détaillée séparément par adulte et par nuit. Le montant définitif et les conditions vous seront communiqués avant confirmation.','Multiply the nightly rate by rooms and nights. The estimated city tax is shown separately per adult per night. The hotel will confirm the final amount and terms with you.','يُضرب ثمن الليلة في عدد الغرف والليالي. وتُعرض ضريبة الإقامة التقديرية لكل بالغ عن كل ليلة بشكل منفصل. يؤكد الفندق المبلغ النهائي والشروط معك.')],
+  [t('Le petit-déjeuner est-il inclus ?','Is breakfast included?','هل الفطور مشمول؟'),t('Le petit-déjeuner est servi à la carte. Sa prise en charge dépend du tarif confirmé par la réception.','Breakfast is served à la carte. Whether it is included depends on the rate confirmed by reception.','يُقدّم الفطور حسب الطلب. يحدد السعر الذي يؤكده الاستقبال ما إذا كان الفطور مشمولاً.')],
   [t('À quelle heure faut-il libérer la chambre ?','What time is check-out?','متى يجب إخلاء الغرفة؟'),t('Le départ se fait avant midi. Pour une arrivée tardive ou matinale, prévenez la réception, ouverte 24h/24.','Check out by noon. Contact our 24-hour reception about an early or late arrival.','يجب إخلاء الغرفة بحلول الظهر. أخبر فريق الاستقبال المتاح على مدار الساعة إذا كنت ستصل مبكرًا أو متأخرًا.')],
   [t('L’hôtel accueille-t-il les enfants ?','Can children stay at the hotel?','هل يمكن للأطفال الإقامة في الفندق؟'),t('Les séjours sont réservés aux adultes de 18 ans et plus. Il n’y a pas de lit d’appoint.','Stays are for guests aged 18 and over. Extra beds are unavailable.','الإقامة مخصّصة للبالغين من سن 18 عامًا. لا تتوفر أسرّة إضافية.')],
   [t('Y a-t-il de la musique le soir ?','Is there music in the evening?','هل توجد موسيقى في المساء؟'),t('Le bar est animé en soirée et la musique peut s’entendre dans certaines chambres. Si vous avez le sommeil léger, demandez à la réception une chambre plus éloignée du bar, selon disponibilité.','The bar is lively in the evening and music can carry to some rooms. Light sleeper? Ask reception about a room farther from the bar, subject to availability.','قد يصل صوت الموسيقى من البار إلى بعض الغرف مساءً. إذا كان نومك خفيفًا، اطلب من الاستقبال غرفة أبعد عن البار حسب التوافر.')],
@@ -138,13 +144,27 @@ for (const lang of Object.keys(paths)) {
  ]
  const questions = items=>items.map(([q,a,link],i)=>`<details ${link&&i===0?'open':''} name="${link?'tour':'faq'}"><summary>${q}${icon('plus')}</summary><div><p>${a}</p>${link?`<a class="text-link" href="${link}" ${external}>${icon('pin')}${mapText}</a>`:''}</div></details>`).join('')
  const data = {groups,photos: photos.map(([file,category,...alt])=>({file,category,alt:alt[l]})),fields,adults,rooms,prev,next,locale:t('fr-FR','en-GB','ar-MA'),pause:t('Mettre en pause','Pause slideshow','إيقاف مؤقت'),play:t('Relancer le diaporama','Play slideshow','عرض تلقائي'),days:t(['Lu','Ma','Me','Je','Ve','Sa','Di'],['Mo','Tu','We','Th','Fr','Sa','Su'],['ن','ث','ر','خ','ج','س','ح'])}
- const note = t('La réservation se finalise sur Booking.com.','Complete your reservation on Booking.com.','أكمل حجزك على Booking.com.')
+ const bookTable = t('Réserver une table','Reserve a table','احجز طاولة')
+ const tableLink = (cls='text-link')=>link('table',bookTable,cls)
+ const roomLink = (i,cls='btn')=>`<a class="${cls}" href="${route('reservation')}?room=${categories[i]}">${book}</a>`
+ const nightly = i=>`<div class="nightly"><bdi>${rates[categories[i]]/100} MAD</bdi> <span>${t('par nuit · tarif indicatif','per night · estimated','لليلة · سعر تقديري')}</span></div>`
+ const liveTotal = i=>`<p class="live-cost" data-price="${categories[i]}"></p>`
+ const comforts = [
+   ['wifi',amenities[1][1]],['snow',amenities[2][1]],['bath',t('Salle de bains privative','Private bathroom','حمّام خاص')],
+   ['monitor',t('Télévision à écran plat','Flat-screen TV','تلفاز بشاشة مسطحة')],
+   ['wardrobe',t('Armoire et penderie','Wardrobe','خزانة ملابس')],
+   ['towel',t('Serviettes et produits de toilette','Towels and toiletries','مناشف ولوازم الاستحمام')],
+   ['door',t('Balcon selon disponibilité','Balcony on request','شرفة حسب التوفر')],
+   ['bell',t('Ménage quotidien','Daily housekeeping','تنظيف يومي')]
+ ]
+ const featureList = (items=comforts)=>`<ul class="comforts">${items.map(([symbol,label])=>`<li>${icon(symbol)}${label}</li>`).join('')}</ul>`
+
  const hotel = { '@context':'https://schema.org','@type':'Hotel',name:'Hôtel D’Europe Centre Ville',address:{'@type':'PostalAddress',streetAddress:'Avenue Mohamed Diouri',addressLocality:'Kénitra',postalCode:'14000',addressCountry:'MA'},telephone:['+212537371450','+212537371451'],starRating:{'@type':'Rating',ratingValue:2},availableLanguage:['fr','en','ar'],checkOutTime:'12:00'}
 
- const reserve = `<div class="booking" id="reservation">
+ const reserve = `<div class="quote-strip"><div class="booking" id="reservation">
    ${bookFields()}
    ${link('reservation',seeRates,'btn large')}
- </div>`
+ </div><div class="strip-quotes" aria-live="polite"><span id="strip-duration"></span>${choices.map(([,label],i)=>`<a href="${route('reservation')}?room=${categories[i]}">${label} <bdi data-quick="${categories[i]}"></bdi></a>`).join('')}</div></div>`
  const amenityStrip = ` <ul class="wrap amenities">${amenities.map(([key,item])=>`<li>${icon(key)}${item}</li>`).join('')}</ul>`
  const bookStay = t('Réserver mon séjour','Book my stay','احجز إقامتك')
  const visitRooms = t('Découvrir les chambres','Explore the rooms','اكتشف الغرف')
@@ -192,7 +212,7 @@ for (const lang of Object.keys(paths)) {
  const hotelCover = chapter(19, names[0], t('L’Hôtel <em>D’Europe</em>','Hôtel <em>D’Europe</em>','فندق <em>أوروبا</em>'))
  const roomsCover = chapter(0, t('Séjourner','Stay','الإقامة'), t('Nos <em>chambres</em>','Our <em>rooms</em>','<em>غرفنا</em>'))
  const diningCover = chapter(27, names[2], t('À la <em>table</em> de l’hôtel','At the <em>hotel table</em>','على <em>مائدة الفندق</em>'),
-   `<div class="hero-links"><a class="btn gilt" href="tel:+212537371450">${icon('phone')}${t('Réserver une table','Reserve a table','احجز طاولة')}</a>
+   `<div class="hero-links">${tableLink('btn gilt')}
    <a class="btn ghost" href="#carte">${t('Nos assiettes','Our dishes','أطباقنا')}</a></div>`)
  const contactCover = chapter(20, t('Contact & accès','Contact & directions','الاتصال والوصول'),t('Nous <em>rejoindre</em>','Getting <em>here</em>','كيف <em>تصل إلينا</em>'))
  // The hotel seal echoes the two stars and balcony rails on Avenue Mohamed Diouri.
@@ -222,10 +242,10 @@ for (const lang of Object.keys(paths)) {
    ${openPhoto(id,i?'twin':'double')}
    <h2><span class="ordinal">0${i+1}</span>${label}</h2>
    <ul class="spec"><li>${icon('area')}${t('20 m²','20 m²','20 م²')}</li><li>${icon('people')}${t('2 adultes','2 adults','شخصان')}</li><li>${icon('bed')}${bed}</li></ul>
-   <p>${copy}</p>
+   <p>${copy}</p>${featureList(comforts.slice(0,4))}${nightly(i)}${liveTotal(i)}
    <div class="links">
     <a class="text-link" href="${route(i?'chambre-twin':'chambre-double')}">${t('Voir la chambre','View room','تفاصيل الغرفة')}</a>
-    ${link('reservation',book)}
+    ${roomLink(i,'text-link')}
    </div>
   </article>`).join('')}
   </div>
@@ -264,7 +284,7 @@ for (const lang of Object.keys(paths)) {
     <p>${icon('train')}${t('Gare de Kénitra','Kenitra train station','محطة القنيطرة')}<span>${t('≈ 11 min à pied','≈ 11 min on foot','نحو 11 دقيقة مشيًا')}</span></p>
     <p>${icon('plane')}${t('Aéroport Rabat-Salé','Rabat–Salé airport','مطار الرباط سلا')}<span>${t('≈ 35 min en voiture','≈ 35 min by car','نحو 35 دقيقة بالسيارة')}</span></p>
     <p>${icon('phone')}${phone()}<span>${phone(1)}</span></p>
-    <div class="links">${bookButton}<a class="text-link" href="tel:+212537371450">${call}</a></div>
+    <div class="links">${bookButton}${tableLink()}</div>
    </div>
   </div>
  </section>`
@@ -296,7 +316,7 @@ for (const lang of Object.keys(paths)) {
        ${choices.map(([,label],i)=>`<button type="button" aria-pressed="${!i}" data-room="${i}" aria-controls="look-${i} room-${i}"><span class="ordinal">0${i+1}</span>${label}${icon('arrow')}</button>`).join('')}
       </div>
       ${choices.map(([,label,bed,copy],i)=>`<div id="room-${i}" class="room-taster" ${i?'hidden':''}>
-        <p>${copy}</p>
+        <p>${copy}</p>${nightly(i)}${liveTotal(i)}
         ${goldLink(i?'chambre-twin':'chambre-double',t('Voir la chambre','View room','شاهد الغرفة'))}
       </div>`).join('')}
     </div>
@@ -323,7 +343,7 @@ for (const lang of Object.keys(paths)) {
  </section>`
  const stayStrip = `<section class="endnote"><div class="wrap">
   <h2>${t('Votre séjour <em>à Kénitra</em>','Your stay <em>in Kenitra</em>','إقامتك <em>بالقنيطرة</em>')}</h2>
-  <div class="links">${bookButton}<a class="text-link" href="tel:+212537371450">${icon('phone')}${call}</a></div>
+  <div class="links">${bookButton}${tableLink()}</div>
  </div></section>`
  const hotelDetails = `<section class="layout wrap section hotel-details">
     <div class="reveal">
@@ -345,13 +365,17 @@ for (const lang of Object.keys(paths)) {
     ${lead(link('chambres',names[1],'back-link'),title)}
     <ul class="spec"><li>${icon('area')}${t('20 m²','20 m²','20 م²')}</li><li>${icon('people')}${t('2 adultes','2 adults','شخصان')}</li><li>${icon('bed')}${bed}</li></ul>
     <p>${copy}</p>
-    <p>${t('Wi-Fi gratuit, climatisation, télévision à écran plat, linge de toilette et articles de toilette.','Free Wi-Fi, air conditioning, flat-screen TV, towels and toiletries.','واي فاي مجاني، مكيّف هواء، تلفاز بشاشة مسطّحة، مناشف ومستلزمات الاستحمام.')}</p>
-    <div class="links">${bookButton}<button class="text-link" data-photo="${photo}" data-group="${group}">${t('Voir les photos','See photos','عرض الصور')}</button></div>
+    ${featureList(comforts.slice(0,4))}
+    ${nightly(i)}
+    ${liveTotal(i)}
+    <div class="links">${roomLink(i)}<button class="text-link" data-photo="${photo}" data-group="${group}">${t('Voir les photos','See photos','عرض الصور')}</button></div>
    </div>
   </section>
+  <section class="room-calendar"><div class="booking" id="reservation">${bookFields()}${roomLink(i,'btn large')}</div><div class="strip-quotes" aria-live="polite">${liveTotal(i)}</div></section>
+  <section class="suite-specs wrap"><div>${heading(t('À disposition','Included','في الغرفة'),t('Les <em>équipements</em>','Room <em>amenities</em>','<em>التجهيزات</em>'))}</div>${featureList()}</section>
   <section class="section wrap room-album">
     <div class="mini-heading"><div>${heading(t('Détails','Details','التفاصيل'),t('Dans <em>la chambre</em>','Inside <em>the room</em>','داخل <em>الغرفة</em>'))}</div>
-    <p>${t('La décoration varie d’une chambre à l’autre. Pour confirmer le type de lit et la disponibilité d’un balcon, appelez la réception.','Décor varies by room. Call reception to confirm the bed arrangement and balcony availability.','يختلف الديكور حسب الغرفة. لتأكيد نوع السرير وتوافر الشرفة، اتصل بالاستقبال.')}</p></div>
+    <p>${t('La disposition et la décoration varient selon la chambre. Précisez dans votre demande si vous souhaitez un balcon ou une chambre à l’écart du bar.','Layouts and décor vary. Tell us if you would prefer a balcony or a room away from the bar.','تختلف التفاصيل والديكورات بين الغرف. أخبرنا إذا كنت تفضّل شرفة أو غرفة بعيدة عن البار.')}</p></div>
     <div class="album">${groupIds.map(id=>openPhoto(id,group)).join('')}</div>
     <div class="next-room">${link(i?'chambre-double':'chambre-twin',t('Découvrir aussi · ','Also explore · ','اكتشف أيضًا · ')+choices[1-i][1])}</div>
   </section>`
@@ -380,14 +404,14 @@ for (const lang of Object.keys(paths)) {
  </section>`
  const dishes = `<section class="section wrap cuisine">
    <div class="mini-heading"><div>${heading(t('En cuisine','In the kitchen','من المطبخ'),t('Saveurs de <em>l’Atlantique</em>','Flavours of <em>the Atlantic</em>','نكهات <em>الأطلسي</em>'))}</div>
-   <p>${t('Du poisson grillé, une paella à partager ou des pâtes aux coquillages… Voici quelques assiettes de la maison. Appelez-nous pour connaître les plats du jour.','From grilled fish to seafood paella and pasta with shellfish, these are some of the dishes our kitchen has prepared. Call for today’s selection.','من السمك المشوي إلى البايلا والمعكرونة بالمحار، هذه بعض أطباق مطبخنا. اتصل بنا لمعرفة أطباق اليوم.')}</p></div>
-   <div class="dish-list">${[10,9,16,15].map(i=>`<figure class="reveal">${openPhoto(i,'dishes')}<figcaption>${photos[i][l+2]}</figcaption></figure>`).join('')}</div>
+   <p>${t('Du poisson grillé aux pâtes aux coquillages, les arrivages de la côte inspirent les assiettes du jour.','From grilled fish to pasta with shellfish, the day’s catch inspires our kitchen.','من السمك المشوي إلى المعكرونة بالمحار، يلهم صيد اليوم أطباق مطبخنا.')}</p></div>
+   <div class="dish-list">${[10,16,15].map(i=>`<figure class="reveal">${openPhoto(i,'dishes')}<figcaption>${photos[i][l+2]}</figcaption></figure>`).join('')}</div>
   </section>
   <section class="evening"><div class="wrap section layout">
    <div>${openPhoto(11,'dining')}</div>
    <div>${heading(t('Après dîner','After dinner','بعد العشاء'),t('Le bar, <em>le soir</em>','An evening <em>at the bar</em>','أمسية <em>في البار</em>'))}
    <p>${t('À l’heure de l’apéritif, retrouvez-vous au comptoir. La musique accompagne la soirée et peut s’entendre dans certaines chambres. Pour les horaires du soir, appelez la réception.','Meet at the bar for an aperitif. Music plays into the evening and may be audible in some rooms. Call reception for opening hours.','يمكنك الاستمتاع بمشروب على وقع الموسيقى في المساء. قد يصل الصوت إلى بعض الغرف. اتصل بالاستقبال لمعرفة مواعيد العمل.')}</p>
-   <div class="links">${phone()}<button class="text-link" data-photo="21" data-group="dining">${t('Voir la salle','View the dining room','قاعة المطعم')}</button></div></div>
+   <div class="links">${tableLink('btn gilt')}<button class="text-link" data-photo="21" data-group="dining">${t('Voir la salle','View the dining room','قاعة المطعم')}</button></div></div>
   </div></section>`
  const guide = `<section class="wrap section layout journal">
    <figure>${guideArt}<figcaption>${t('La côte de Mehdia · Illustration','Mehdia coast · Illustration','ساحل المهدية · رسم فني')}</figcaption></figure>
@@ -397,17 +421,91 @@ for (const lang of Object.keys(paths)) {
     <div class="guide">${questions(stops.map(([query,q,a])=>[q,a,map(query)]))}</div>
    </div>
   </section>`
- const bookingPage = `<div class="book-page">
-   <section class="stay-details">
-     ${lead(t('Réservation','Reservations','الحجز'),stay)}
-     ${bookFields(true)}
-     <p id="duration" class="small" aria-live="polite"></p>
-     <a class="btn large" id="availability" href="${bookingURL}.${lang==='en'?'en-gb':lang}.html#availability" ${external}>${seeRates}</a>
-     <p class="small">${note}</p>
-     <p class="direct">${t('Réservation par téléphone','Book by phone','الحجز عبر الهاتف')}</p>
-     <div class="phone-row">${icon('phone')}${phone()}${phone(1)}</div>
-   </section>
-   <div class="booking-image">${ph(4,'fetchpriority="high"')}<div>${stars}<p>Hôtel D’Europe</p>${locationLink}</div></div>
+ const estimateTitle = t('Total estimé','Estimated total','المجموع التقديري')
+ const notesLabel = t('Demandes particulières (facultatif)','Special requests (optional)','طلبات خاصة (اختياري)')
+ const contactFields = kind=>`<fieldset class="personal">
+   <legend>${t('Vos coordonnées','Contact information','معلومات الاتصال')}</legend>
+   <div class="demo-note">
+    <p>${t('Mode démo · Utilisez des coordonnées fictives. Aucune demande ne sera envoyée à l’hôtel.','Demo mode · Use sample contact details. Nothing will be sent to the hotel.','وضع تجريبي · استعمل معلومات افتراضية. لن يُرسل الطلب إلى الفندق.')}</p>
+    <button type="button" class="sample">${t('Utiliser un exemple','Use sample details','استخدم مثالًا')}</button>
+   </div>
+   <div class="form-grid">
+    <label class="full">${t('Nom et prénom','Full name','الاسم الكامل')}<input required name="name" autocomplete="off" minlength="2" maxlength="100"></label>
+    <label>${t('E-mail','Email','البريد الإلكتروني')}<input name="email" dir="ltr" type="email" autocomplete="off" required maxlength="180" pattern=".+@.+[.].+"></label>
+    <label>${t('Téléphone','Phone','رقم الهاتف')}<input name="phone" dir="ltr" type="tel" inputmode="tel" autocomplete="off" required minlength="7" maxlength="30" placeholder="+212 …"></label>
+    <label class="full">${notesLabel}<textarea name="notes" rows="2" maxlength="600" placeholder="${kind==='room'?t('Heure d’arrivée, balcon, chambre calme…','Arrival time, balcony, quiet room…','وقت الوصول، شرفة، غرفة هادئة…'):t('Terrasse, occasion particulière…','Terrace, special occasion…','التراس، مناسبة خاصة…')}"></textarea></label>
+    <input name="website" autocomplete="off" tabindex="-1" aria-hidden="true" hidden>
+   </div>
+   <p class="terms">${kind==='room'?t('La réservation nécessite la confirmation du tarif et de la disponibilité par la réception. Aucun paiement en ligne.','Rates and availability require confirmation from reception. No payment is taken online.','يؤكد الاستقبال السعر والتوفر. لا يلزم دفع أي مبلغ عبر الموقع.'):t('La réservation d’une table nécessite la confirmation du restaurant.','Table reservations require confirmation from the restaurant.','يتطلب الحجز تأكيدًا من المطعم.')}</p>
+   <p class="form-error" role="alert" hidden></p>
+   <button type="submit" class="btn large send-request" disabled>${t('Simuler ma demande','Simulate request','محاكاة الطلب')}</button>
+ </fieldset>`
+ const receipt = `<section class="receipt" tabindex="-1" hidden><div class="tick">${icon('bell')}</div>
+    ${heading(t('Mode démo','Demo mode','وضع تجريبي'),t('Demande <em>simulée</em>','Request <em>simulated</em>','تمت <em>المحاكاة</em>'))}
+    <p>${t('Ceci est un aperçu. Aucune demande n’a été envoyée à l’hôtel et aucune réservation n’a été effectuée.','This is a preview. Nothing was sent to the hotel and no reservation has been made.','هذه معاينة فقط. لم يُرسل الطلب إلى الفندق ولم يتم أي حجز.')}</p>
+    <strong dir="ltr" id="receipt-id"></strong>
+    <p id="receipt-summary"></p>
+    ${link('home',home,'btn')}
+ </section>`
+ const switcher = tab=>`<div class="booking-tabs"><a ${tab==='room'?'aria-current="page"':''} href="${route('reservation')}">${icon('bed')}${t('Séjour','Stay','الإقامة')}</a><a ${tab==='table'?'aria-current="page"':''} href="${route('table')}">${icon('coffee')}${t('Restaurant','Restaurant','المطعم')}</a></div>`
+ const bookingPage = `<div class="request wrap">
+   ${switcher('room')}
+   <form data-request="room" method="dialog" autocomplete="off">
+    <section class="request-heading">
+     ${lead(t('Réservation directe · Démo','Direct booking · Demo','حجز مباشر · تجريبي'),t('Votre <em>séjour</em>','Your <em>stay</em>','<em>إقامتك</em>'))}
+     ${bookFields()}
+    </section>
+    <fieldset class="room-selection">
+     <legend>${t('Choisissez votre chambre','Choose your room','اختر غرفتك')}</legend>
+     ${choices.map(([id,label,bed],i)=>`<label class="select-room">
+       <input type="radio" name="category" value="${categories[i]}" ${i?'':'checked'} required>
+       <span class="option-photo">${ph(id,'fetchpriority="high"')}</span>
+       <span class="choice"><strong>${label}</strong>
+        <span>${bed} · 20 m²</span>
+        <span>${t('2 adultes maximum','Up to 2 adults','شخصان كحد أقصى')}</span>
+        <span class="from-rate"><bdi>${rates[categories[i]]/100} MAD</bdi> / ${t('nuit','night','ليلة')}</span>
+       </span>
+     </label>`).join('')}
+     <p class="terms">${t('Tarifs indicatifs par chambre. Wi-Fi, climatisation et salle de bains privative.','Estimated room rates. Wi-Fi, air conditioning and a private bathroom in each room.','أسعار تقديرية لكل غرفة. واي فاي وتكييف وحمام خاص في كل غرفة.')}</p>
+    </fieldset>
+    <aside class="bill" aria-live="polite">
+      <div class="bill-photo">${[2,5].map((id,i)=>ph(id,i?'hidden':'fetchpriority="high"')).join('')}</div>
+      <div class="bill-content">
+       <p class="label">${t('Récapitulatif','Stay summary','ملخص الإقامة')}</p>
+       <h2 id="bill-type"></h2>
+       <p id="duration"></p>
+       <p id="bill-party"></p>
+       <div class="amount"><span id="bill-calc"></span><bdi id="room-cost"></bdi></div>
+       <div class="amount"><span>${t('Taxe de séjour estimée','Estimated city tax','ضريبة الإقامة التقديرية')}<small id="tax-calc"></small></span><bdi id="tax"></bdi></div>
+       <div class="amount total"><strong>${estimateTitle}</strong><bdi id="total-cost"></bdi></div>
+       <p class="terms">${t('Montant à confirmer par l’hôtel.','Subject to confirmation by the hotel.','المبلغ رهن بتأكيد الفندق.')}</p>
+      </div>
+    </aside>
+    ${contactFields('room')}
+   </form>${receipt}
+ </div>`
+ const tablePage = `<div class="request wrap">
+   ${switcher('table')}
+   <form data-request="table" method="dialog" autocomplete="off">
+    <section class="request-heading">
+     ${lead(t('Restaurant · Démo','Restaurant · Demo','المطعم · تجريبي'),t('Votre <em>table</em>','Your <em>table</em>','<em>طاولتك</em>'))}
+     <div class="table-fields form-grid">
+       <label>${t('Date','Date','التاريخ')}<input name="date" type="date" required></label>
+       <label>${t('Heure souhaitée','Preferred time','الوقت المطلوب')}<input name="time" type="time" required></label>
+       <label>${t('Convives','Guests','عدد الأشخاص')}<input type="number" inputmode="numeric" name="guests" min="1" max="100" value="2" required></label>
+     </div>
+    </section>
+    <aside class="bill table-bill">
+     <div class="bill-photo">${ph(20,'fetchpriority="high"')}</div>
+     <div class="bill-content">
+      <p class="label">${t('Restaurant','Restaurant','المطعم')}</p>
+      <h2>Hôtel D’Europe</h2><p>${avenue}, ${city}</p>
+      <p id="table-summary" aria-live="polite"></p>
+      <p class="terms">${t('Horaires indiqués en heure locale de Kénitra.','All times are local to Kenitra.','كل الأوقات بتوقيت القنيطرة.')}</p>
+     </div>
+    </aside>
+    ${contactFields('table')}
+   </form>${receipt}
  </div>`
  const bookingFaq = `<section class="wrap section layout faq" id="questions">
     <div>${heading(t('Conditions','Terms','الشروط'),t('Bon à <em>savoir</em>','Good to <em>know</em>','قبل <em>الحجز</em>'))}</div>
@@ -417,19 +515,20 @@ for (const lang of Object.keys(paths)) {
  const pages = {
   home: [home,hero+previewStory+roomPreview+amenityStrip+tasting+local+photoStrip,'facade-diouri',homeDescription],
   hotel: [names[0],hotelCover+story+amenityStrip+hotelDetails+stayStrip,'facade-diouri',t('Retrouvez les stores rouges de l’Hôtel D’Europe sur l’avenue Mohamed Diouri et découvrez les services de la réception.','Find the red awnings on Avenue Mohamed Diouri and discover our hotel services.','اكتشف خدمات الفندق على شارع محمد الديوري في قلب القنيطرة.')],
-  chambres: [rooms,roomsCover+roomList+reserve+bookingFaq,'double-jour',t('Comparez les chambres doubles et twin de 20 m² au centre de Kénitra. Photos, lits, équipements et tarifs indicatifs.','Compare double and twin rooms in central Kenitra. Photos, amenities and guide prices.','قارن الغرف المزدوجة والغرف بسريرين في وسط القنيطرة واستعرض صورها.')],
+  chambres: [rooms,roomsCover+reserve+roomList+bookingFaq,'double-jour',t('Comparez les chambres doubles et twin de 20 m² au centre de Kénitra. Photos, lits, équipements et tarifs indicatifs.','Compare double and twin rooms in central Kenitra. Photos, amenities and guide prices.','قارن الغرف المزدوجة والغرف بسريرين في وسط القنيطرة واستعرض صورها.')],
   'chambre-double': [choices[0][1],roomPage(0),'double-jour',choices[0][3]],
   'chambre-twin': [choices[1][1],roomPage(1),'twin',choices[1][3]],
-  restaurant: [names[2],diningCover+restaurant+breakfast+table+dishes,'salle-restaurant',t('Petit-déjeuner en terrasse, cuisine marocaine, poisson, paella et bar en soirée. Découvrez la table de l’Hôtel D’Europe à Kénitra.','Explore our terrace, Moroccan cooking, seafood dishes and evening bar in Kenitra.','تعرّف على تراس الفندق والمطبخ المغربي وأطباق البحر والبار في القنيطرة.')],
+  restaurant: [names[2],diningCover+restaurant+breakfast+table+dishes,'salle-restaurant',t('Petit-déjeuner en terrasse, cuisine marocaine, poisson et bar en soirée. Découvrez la table de l’Hôtel D’Europe à Kénitra.','Explore our terrace, Moroccan cooking, seafood dishes and evening bar in Kenitra.','تعرّف على تراس الفندق والمطبخ المغربي وأطباق البحر والبار في القنيطرة.')],
   kenitra: [t('Découvrir Kénitra','Explore Kenitra','اكتشف القنيطرة'),guide+stayStrip,'mehdia',t('Du Sebou au lac de Sidi Boughaba en passant par la plage et la kasbah de Mehdia, quatre idées de visite depuis l’hôtel.','A guide to the Sebou river, Mehdia beach, the kasbah and Sidi Boughaba.','دليل نهر سبو وشاطئ المهدية والقصبة وبحيرة سيدي بوغابة.')],
   galerie: [names[4],gallery+stayStrip,'facade-diouri',t('Les photos des chambres, de la terrasse, des restaurants et des plats de l’Hôtel D’Europe à Kénitra.','Explore photos of the rooms, terrace, restaurants and food at Hôtel D’Europe Kenitra.','صور الغرف والتراس والمطاعم والأطباق في فندق أوروبا القنيطرة.')],
   contact: [names[5],contactCover+contacts+arrival+faqSection,'',t('Adresse, téléphones, itinéraire depuis la gare et informations pratiques pour votre arrivée à Kénitra.','Phone numbers, directions from the station and information for your arrival in Kenitra.','أرقام الهاتف والمسار من المحطة ومعلومات عملية قبل الوصول إلى القنيطرة.')],
-  reservation: [t('Réservation','Reservations','الحجز'),bookingPage+bookingFaq,'double-soir',t('Préparez votre séjour à Kénitra. Vérifiez les disponibilités sur Booking.com ou appelez la réception.','Plan your stay in Kenitra. Check availability on Booking.com or call reception.','اختر تواريخ إقامتك وتحقّق من التوفر على Booking.com أو اتصل بالاستقبال.')]
+  reservation: [t('Réservation','Reservations','الحجز'),bookingPage+bookingFaq,'',t('Comparez les chambres et estimez le prix de votre séjour pour les dates de votre choix.','Compare rooms and estimate the cost of your stay for your chosen dates.','قارن الغرف واحسب التكلفة التقديرية لإقامتك حسب التواريخ التي تختارها.')],
+  table: [bookTable,tablePage,'terrasse-avenue',t('Choisissez une date, une heure et le nombre de convives pour votre table à Kénitra.','Choose a date, time and party size for your table in Kenitra.','اختر يومًا ووقتًا وعدد الضيوف لطاولتك في القنيطرة.')]
  }
  for(const [key,[name,body,cover,desc]] of Object.entries(pages)){
   const path=route(key)
   const title=key==='home'?homeTitle:name+' | '+t('Hôtel D’Europe Kénitra','Hôtel D’Europe Kenitra','فندق أوروبا القنيطرة')
-  const active=key.startsWith('chambre-')?'chambres':key
+  const active=key.startsWith('chambre-')?'chambres':key==='table'?'restaurant':key
   const nav = keys.map((id,i)=>`<a href="${route(id)}" ${id===active?'aria-current="page" class="active"':''}>${names[i]}</a>`).join('')
   const langLinks = Object.keys(paths).map((code,i)=>`<a href="${route(key,code)}" lang="${code}" hreflang="${code}" ${code===lang?'aria-current="page"':''}>${['Français','English','العربية'][i]}</a>`).join('')
  const output = `<!doctype html>
@@ -450,7 +549,7 @@ for (const lang of Object.keys(paths)) {
  <link rel="stylesheet" href="style.css">
  <script type="application/ld+json">${JSON.stringify(hotel)}</script>
  <script type="application/json" id="page-data">${JSON.stringify(data)}</script>
- <script src="main.js" defer></script>
+ <script type="module" src="main.js"></script>
 </head>
 <body class="page-${key}${['home','hotel','chambres','restaurant','contact'].includes(key)?' over-photo':''}">
 <a class="skip" href="#main">${t('Aller au contenu','Skip to content','انتقل للمحتوى')}</a>
@@ -462,7 +561,7 @@ for (const lang of Object.keys(paths)) {
    <button aria-expanded="false" aria-controls="langs" aria-label="${t('Langue','Language','اللغة')}">${icon('globe')}${lang==='ar'?'عربي':lang.toUpperCase()}${icon('down')}</button>
    <div id="langs" hidden>${langLinks}</div>
   </div>
-  ${bookButton}
+  ${active==='restaurant'?tableLink('btn table-action'):key.startsWith('chambre-')?roomLink(+(key==='chambre-twin')):bookButton}
   <button id="menu-btn" aria-controls="main-nav" aria-expanded="false" aria-label="${t('Menu','Menu','القائمة')}">${icon('menu')}${icon('close')}</button>
  </div>
 </header>
@@ -473,7 +572,7 @@ for (const lang of Object.keys(paths)) {
  <div class="wrap footer-top">
   <div><a class="brand" href="${route('home')}">${logo}</a><p>${t('Avenue Mohamed Diouri · Kénitra','Avenue Mohamed Diouri · Kenitra','شارع محمد الديوري · القنيطرة')}</p></div>
   <div class="foot-nav">${nav}</div>
-  <div class="foot-contact"><span>${call}</span>${phone()}${phone(1)}</div>
+  <div class="foot-contact"><span>${call}</span>${phone()}${phone(1)}${tableLink()}</div>
  </div>
  <div class="wrap footer-bottom"><span>© Hôtel D’Europe · Kénitra</span>
  <a href="${route('contact')}#questions">${t('Questions fréquentes','FAQ','الأسئلة الشائعة')}</a><button data-info>${t('Confidentialité','Privacy','الخصوصية')}</button></div>
@@ -481,7 +580,7 @@ for (const lang of Object.keys(paths)) {
 <button id="to-top" type="button" aria-label="${t('Retour en haut','Back to top','العودة إلى الأعلى')}" hidden>
  <svg viewBox="0 0 44 44" class="scroll-ring" aria-hidden="true"><circle cx="22" cy="22" r="20" pathLength="1"/></svg>${icon('up')}
 </button>
-${key==='reservation'||key==='home'||key==='chambres'?`
+${key==='reservation'||key==='home'||key.startsWith('chambre')?`
 <dialog id="picker" aria-labelledby="picker-title"><div class="dialog-inner">
  ${dismiss}<h3 id="picker-title"></h3>
  <div id="date-panel">
@@ -499,7 +598,7 @@ ${key==='reservation'||key==='home'||key==='chambres'?`
  <div class="viewer-caption" dir="ltr"><span aria-live="polite" dir="auto"></span>${navBtns}</div>
 </dialog>
 <dialog id="info"><div class="dialog-inner">${dismiss}<h3>${t('Confidentialité','Privacy','الخصوصية')}</h3>
- <p>${t('Vos dates et le nombre de voyageurs restent en mémoire dans cet onglet. Lorsque vous ouvrez les disponibilités, ces informations sont transmises à Booking.com. Les liens de localisation ouvrent Google Maps. Les règles de confidentialité de ces services s’appliquent sur leurs sites.','Dates and guest counts are held in this tab. Opening availability passes them to Booking.com. Location links open Google Maps. Each service applies its own privacy policy on its website.','تُحفظ التواريخ وأعداد النزلاء في هذه الصفحة مؤقتًا وتُرسل إلى Booking.com عند عرض التوافر. تفتح روابط المواقع خرائط Google. تنطبق سياسات الخصوصية لكل خدمة على موقعها.')}</p>
+ <p>${t('Vos dates, le nombre de voyageurs et le dernier récapitulatif de démonstration restent dans cet onglet. Vos coordonnées ne sont ni enregistrées ni transmises. Les liens de localisation ouvrent Google Maps.','The tab remembers your dates, guest count and latest demo summary. Contact details are never stored or transmitted. Location links open Google Maps.','تُحفظ التواريخ وعدد النزلاء وآخر ملخص تجريبي في علامة التبويب فقط. لا يتم حفظ أو إرسال بيانات الاتصال. تفتح روابط الموقع خرائط Google.')}</p>
 </div></dialog>
 </body>
 </html>`

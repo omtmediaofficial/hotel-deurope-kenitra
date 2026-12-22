@@ -1,4 +1,5 @@
-'use strict';
+import {simulate} from './requests.mjs';
+import {quote,personTax,localNow,validTable} from './stay.mjs';
 const $ = (q, el=document) => el.querySelector(q);
 const $$ = (q, el=document) => [...el.querySelectorAll(q)];
 const strings = JSON.parse($('#page-data').textContent);
@@ -178,7 +179,22 @@ const monthOf = stamp => {
   return Date.UTC(d.getUTCFullYear(),d.getUTCMonth());
 };
 const dateText = stamp => format(stamp,{day:'numeric',month:'short',year:'numeric'});
-const picker = $('#picker'), calendar = $('#calendar'), go = $('#availability');
+const picker=$('#picker'), calendar=$('#calendar'), requestForm=$('[data-request]');
+const kind=requestForm?.dataset.request;
+const money=cents=>new Intl.NumberFormat(strings.locale,{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2}).format(cents/100)+' MAD';
+const nightsText=n=>tr(n+(n===1?' nuit':' nuits'),n+(n===1?' night':' nights'),'عدد الليالي '+n);
+const selectedRoom=()=>requestForm?.elements.category?.value||'double';
+let currentStay,summary;
+if(kind==='room'){
+  const type=new URLSearchParams(location.search).get('room');
+  if(['double','twin'].includes(type))requestForm.elements.category.value=type;
+  function preserveSelection(){
+    const room='?room='+selectedRoom();
+    for(const a of $$('#langs a, header .actions .btn'))a.search=room;
+  }
+  requestForm.addEventListener('change',preserveSelection);
+  preserveSelection();
+}
 if (picker) {
   const stayKey = 'he.kenitra.dates';
   let arrival = today(), departure=arrival+day, adults=2, rooms=1, field, month;
@@ -206,12 +222,31 @@ if (picker) {
     try {
       sessionStorage.setItem(stayKey,JSON.stringify([arrival,departure,adults,rooms]));
     } catch { /* The date selector remains usable on the reservation page. */ }
-    if (go) {
-      const nights = Math.round((departure-arrival)/day);
-      $('#duration').textContent=tr(nights + (nights===1?' nuit':' nuits'), nights + (nights===1?' night':' nights'), 'عدد الليالي · '+nights);
-      const url=new URL(go.href);
-      url.search=new URLSearchParams({checkin:iso(arrival),checkout:iso(departure),group_adults:adults,group_children:0,no_rooms:rooms,selected_currency:'MAD'});
-      go.href=url;
+    currentStay={arrival:iso(arrival),departure:iso(departure),rooms,adults,category:selectedRoom()};
+    const cost=quote(currentStay);
+    if(!cost)return;
+    const duration=nightsText(cost.nights);
+    const totalText=tr('Total estimé','Estimated total','المجموع التقديري');
+    const quick=$('#strip-duration');
+    if(quick)quick.textContent=totalText+' · '+duration+' · '+tr('taxe incluse','incl. tax','شاملة الضريبة');
+    for(const el of $$('[data-price],[data-quick]')){
+      const option=quote({...currentStay,category:el.dataset.price||el.dataset.quick});
+      el.textContent=el.hasAttribute('data-price')?duration+' · '+guestText+' · '+totalText+' '+money(option.total):money(option.total);
+    }
+    if(kind==='room'){
+      const selected=$('input[name=category]:checked');
+      const label=$('strong',selected.closest('label')).textContent;
+      $$('.bill-photo img').forEach((img,i)=>img.hidden=i!==(selected.value==='double'?0:1));
+      $('#bill-type').textContent=label;
+      $('#duration').textContent=values[0]+' – '+values[1]+' · '+duration;
+      $('#bill-party').textContent=guestText;
+      $('#bill-calc').textContent=money(cost.nightly)+' × '+duration+' × '+rooms+' '+tr(rooms===1?'chambre':'chambres',rooms===1?'room':'rooms','غرفة');
+      $('#tax-calc').textContent=money(personTax)+' × '+adults+' '+tr(adults===1?'adulte':'adultes',adults===1?'adult':'adults','بالغ')+' × '+duration;
+      $('#room-cost').textContent=money(cost.roomCost);
+      $('#tax').textContent=money(cost.tax);
+      $('#total-cost').textContent=money(cost.total);
+      summary=[label,$('#duration').textContent,guestText,totalText+' '+money(cost.total)].join(' · ');
+      currentStay.total=cost.total;
     }
     $$('.stepper').forEach((el,i)=>{
       const v=i?rooms:adults;
@@ -289,8 +324,91 @@ if (picker) {
       updateBooking();
     });
   });
+  $$('input[name=category]').forEach(input=>input.onchange=updateBooking);
   updateBooking();
   window.addEventListener('pageshow',()=>{readStay();updateBooking()});
+}
+
+// Dates are local to the hotel, including when visitors book from abroad.
+function tableDetails(){
+  const form=requestForm.elements;
+  return {date:form.date.value,time:form.time.value,guests:Number(form.guests.value)};
+}
+if(kind==='table'){
+  const {date,time}=requestForm.elements;
+  date.min=localNow().slice(0,10);
+  date.value=date.min;
+  function renderTable(){
+    const details=tableDetails();
+    const guestLabel=tr('convive'+(details.guests===1?'':'s'),'guest'+(details.guests===1?'':'s'),'أشخاص');
+    summary=[details.date&&dateText(Date.parse(details.date)),details.time,details.guests+' '+guestLabel].filter(Boolean).join(' · ');
+    $('#table-summary').textContent=summary;
+    time.setCustomValidity('');
+  }
+  requestForm.addEventListener('input',renderTable);
+  renderTable();
+}
+if(requestForm){
+  // Keep a click on the current page's booking link from clearing an in-progress form.
+  for(const link of $('.booking-tabs a[aria-current],header .actions .btn,.foot-contact a')){
+    if(link.pathname===location.pathname)link.addEventListener('click',e=>{
+      if(requestForm.hidden||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();
+      requestForm.scrollIntoView({block:'start'});
+    });
+  }
+  const error=$('.form-error'),submit=$('.send-request'),phone=requestForm.elements.phone;
+  $('.sample').onclick=()=>{
+    const f=requestForm.elements;
+    f.namedItem('name').value=tr('Camille Martin','Alex Morgan','نور أمين');
+    f.email.value='guest@example.com';
+    f.phone.value='+212 600 000 000';
+    f.phone.setCustomValidity('');
+    error.hidden=true;
+  };
+  phone.oninput=()=>phone.setCustomValidity('');
+  requestForm.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled)return;
+    error.hidden=true;
+    const contact=Object.fromEntries(new FormData(requestForm));
+    if(!/^\+?[\d ().-]{7,30}$/.test(contact.phone.trim())||contact.phone.replace(/\D/g,'').length<7){
+      phone.setCustomValidity(tr('Vérifiez le numéro de téléphone.','Check your phone number.','راجع رقم الهاتف.'));
+      phone.reportValidity();
+      return;
+    }
+    const details=kind==='room'?currentStay:tableDetails();
+    if(kind==='table'&&!validTable(details)){
+      const time=requestForm.elements.time;
+      time.setCustomValidity(tr('Choisissez une date et une heure à venir à Kénitra.','Choose a future date and time in Kenitra.','اختر موعدًا مقبلًا بتوقيت القنيطرة.'));
+      time.reportValidity();
+      return;
+    }
+    const original=submit.textContent;
+    requestForm.inert=true;
+    submit.disabled=true;
+    submit.textContent=tr('Vérification…','Checking…','جارٍ التحقق…');
+    try{
+      const data=await simulate({...contact,...details,kind,language});
+      $('#receipt-id').textContent=data.reference;
+      $('#receipt-summary').textContent=summary;
+      requestForm.reset();
+      requestForm.hidden=true;
+      $('.receipt').hidden=false;
+      $('.receipt').focus();
+      $('.receipt').scrollIntoView({block:'center'});
+    }catch(e){
+      error.textContent=e instanceof RangeError?
+        tr('Vérifiez les coordonnées et les dates. Actualisez la page si le tarif a changé.','Check your details and dates. Refresh if rates have changed.','راجع معلوماتك والتاريخ وحدّث الصفحة إذا تغير السعر.'):
+        tr('Simulation indisponible. Veuillez réessayer.','The simulation is unavailable. Please try again.','المحاكاة غير متوفرة. حاول مرة أخرى.');
+      error.hidden=false;
+    }finally{
+      requestForm.inert=false;
+      submit.disabled=false;
+      submit.textContent=original;
+    }
+  };
+  submit.disabled=false;
 }
 
 // Galleries, room information and the full-viewport viewer.
