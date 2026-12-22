@@ -53,13 +53,12 @@ nav a.active{color:var(--wine)}
 #langs a:hover,#langs a[aria-current]{background:var(--sand);color:var(--wine)}
 #menu-btn,#menu-btn:not([aria-expanded=true]) .close,#menu-btn[aria-expanded=true] .menu{display:none}
 
-/* The photo sits behind all header links until the page scrolls. */
+/* Keep the original wine-red brand legible over every hero image. */
 :root{--brass:#e7c998;--deep:#451625;--pad:4.4vw;--header:clamp(84px,6.8vw,112px);--bar:clamp(118px,9vw,152px)}
 header{transition:box-shadow .35s}
 header.scrolled{box-shadow:0 6px 25px #29121a0b}
 .over-photo header{position:fixed;inset:0 0 auto}
-.over-photo header:not(.scrolled):not(:has(nav.open)){background:linear-gradient(#0d08083b,#0d08080a);backdrop-filter:blur(4px);color:white;border-color:#ffffff45}
-.over-photo header:not(.scrolled):not(:has(nav.open)) :is(.brand img){filter:brightness(0) invert(1)}
+.over-photo header:not(.scrolled):not(:has(nav.open)){background:#fbf9f4f5;backdrop-filter:blur(12px);color:var(--ink);border-color:#4a291515}
 
 nav a:after{background:currentColor}
 .seal{position:absolute;top:9%;right:0;width:25%;color:#9d6940;opacity:.86;direction:ltr;transform:rotate(12deg)}
@@ -68,13 +67,12 @@ nav a:after{background:currentColor}
 #langs:not([hidden]){animation:arrive .3s var(--ease)}
 .btn.large,.btn{font:700 .74rem/1.35 var(--sans);text-transform:uppercase;letter-spacing:.125em;border-radius:1px}
 header .btn{height:46px;padding-inline:1.6rem}
-.over-photo header:not(.scrolled):not(:has(nav.open)) nav a{color:inherit}
 .btn .arrow{width:22px;height:22px;stroke-width:1.3;transition:translate .32s var(--ease)}
 .btn:hover .arrow,.text-link:hover .arrow{translate:4px}
 [dir=rtl] .arrow:not(.slide-foot *){transform:scaleX(-1)}
 [dir=rtl] :is(.btn,.text-link):hover .arrow{translate:-4px}
-.btn.gilt,.over-photo header:not(.scrolled):not(:has(nav.open)) .btn{background:var(--brass);color:#2c1615}
-.btn.gilt:hover,.over-photo header:not(.scrolled):not(:has(nav.open)) .btn:hover{background:#f8e6c9}
+.btn.gilt{background:var(--brass);color:#2c1615}
+.btn.gilt:hover{background:#f8e6c9}
 .btn.ghost{border:1px solid #fffbefad;background:#160b0e47;color:white;backdrop-filter:blur(6px)}
 .btn.ghost:hover{background:var(--paper);color:var(--deep)}
 [dir=rtl] .btn{letter-spacing:0;font-size:.96rem}
@@ -996,3 +994,69 @@ main .request .request-heading h1{font-size:clamp(3.6rem,5.35vw,5.8rem);margin:1
  header .btn.table-action{max-width:88px;padding-inline:4px}
 }
 @media(prefers-reduced-motion:reduce){.bill-photo .room-photo{animation:none}}
+
+/* The exterior is a complete architectural photograph: fit rather than crop
+   or pan it. Other slides retain their existing full-bleed motion. */
+.show .slide:first-child{background:#241719}
+.show .slide:first-child:before{
+ content:'';position:absolute;inset:-24px;background:url(assets/facade-diouri.webp) center/cover no-repeat;
+ filter:blur(24px) brightness(.46);transform:scale(1.08);
+}
+.show .slide:first-child .shot-18{
+ inset:var(--header) 0 0;
+ width:100%;height:calc(100% - var(--header));
+ object-fit:contain;object-position:center;transform:none;animation:none;filter:none;
+}
+.show:has(.slide:first-child.active) .views:after{
+ background:linear-gradient(0deg,#160c10c9,transparent 19%),linear-gradient(90deg,#1d0d14c2,transparent 33%,transparent 82%,#180b0b44);
+}
+@media(min-aspect-ratio:1/1){
+ .show .slide:first-child:before{background-image:url(assets/avenue-soir.webp)}
+ .show:has(.slide:first-child.active) .copy{
+  align-self:end;justify-self:start;max-width:min(34vw,520px);text-align:start;
+ }
+ .show:has(.slide:first-child.active) :is(.stars,.place,.hero-links){justify-content:flex-start}
+ .show:has(.slide:first-child.active) .copy h1{
+  font-size:clamp(3rem,5.4vw,6.1rem);margin:12px 0 0;line-height:1.02;
+ }
+ .show:has(.slide:first-child.active) .copy em{display:block;font-size:1em}
+ .show:has(.slide:first-child.active) .place{margin-top:15px}
+ .show:has(.slide:first-child.active) .hero-links{gap:10px;margin-top:22px;flex-wrap:wrap}
+ .show:has(.slide:first-child.active) .hero-links .btn{height:46px;padding-inline:1.2rem}
+ [dir=rtl] .show:has(.slide:first-child.active) .views:after{
+  background:linear-gradient(0deg,#160c10c9,transparent 19%),linear-gradient(270deg,#1d0d14c2,transparent 33%,transparent 82%,#180b0b44);
+ }
+}
+@media(min-aspect-ratio:1/1) and (max-height:570px){
+ .show:has(.slide:first-child.active) .copy h1{font-size:clamp(2rem,10svh,3.3rem)}
+ .show:has(.slide:first-child.active) .hero-links{margin-top:10px}
+ .show:has(.slide:first-child.active) .hero-links .btn{height:36px;font-size:.63rem}
+ .show:has(.slide:first-child.active) .place{margin-top:8px}
+}
+@media(max-aspect-ratio:999/1000){
+ .show{--facade-caption:clamp(206px,28svh,266px)}
+ .show .slide:first-child .shot-18{
+  height:calc(100% - var(--header) - var(--facade-caption));
+  bottom:auto;
+ }
+ .show:has(.slide:first-child.active) .views:after{
+  background:linear-gradient(0deg,#241719 0,#241719 calc(var(--facade-caption) - 12px),transparent var(--facade-caption));
+ }
+ .show:has(.slide:first-child.active) .copy{position:absolute;inset:auto 4vw 77px;width:auto}
+ .show:has(.slide:first-child.active) .copy h1{font-size:clamp(2.2rem,8.5vw,4.2rem);line-height:1.04;margin:9px auto 0}
+ .show:has(.slide:first-child.active) .copy em{display:inline;font-size:1em;white-space:nowrap}
+ .show:has(.slide:first-child.active) .place{margin-top:10px}
+ .show:has(.slide:first-child.active) .hero-links{flex-direction:row;gap:9px;margin:15px auto 0;max-width:490px}
+ .show:has(.slide:first-child.active) .hero-links .btn{
+  width:auto;flex:1;min-width:0;height:46px;padding:0 .55rem;white-space:normal;letter-spacing:.07em;
+ }
+ .show:has(.slide:first-child.active) .star{width:13px;height:13px}
+}
+@media(max-aspect-ratio:999/1000) and (max-height:650px){
+ .show{--facade-caption:195px}
+ .show:has(.slide:first-child.active) .copy{bottom:68px}
+ .show:has(.slide:first-child.active) .copy h1{font-size:clamp(1.9rem,7.9vw,3.15rem);margin-top:6px}
+ .show:has(.slide:first-child.active) .place{margin-top:5px}
+ .show:has(.slide:first-child.active) .hero-links{margin-top:10px}
+ .show:has(.slide:first-child.active) .hero-links .btn{height:39px}
+}
