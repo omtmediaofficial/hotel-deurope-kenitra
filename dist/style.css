@@ -59,7 +59,6 @@ header{transition:box-shadow .35s}
 header.scrolled{box-shadow:0 6px 25px #29121a0b}
 .over-photo header{position:fixed;inset:0 0 auto}
 .over-photo header:not(.scrolled):not(:has(nav.open)){background:linear-gradient(#0d08083b,#0d08080a);backdrop-filter:blur(4px);color:white;border-color:#ffffff45}
-.over-photo header:not(.scrolled):not(:has(nav.open)) :is(.brand img){filter:brightness(0) invert(1)}
 
 nav a:after{background:currentColor}
 .seal{position:absolute;top:9%;right:0;width:25%;color:#9d6940;opacity:.86;direction:ltr;transform:rotate(12deg)}
@@ -120,6 +119,8 @@ em{font-weight:400;color:var(--wine)}
 .place span{width:5px;height:5px;background:var(--brass);border-radius:50%}
 .hero-links{gap:16px;margin-top:clamp(32px,5svh,68px);text-shadow:none}
 .hero-links .btn{height:56px;padding:0 2rem}
+.hero .hero-links .btn.ghost{background:var(--brass);color:#2c1615;border-color:var(--brass);backdrop-filter:none}
+.hero .hero-links .btn.ghost:hover{background:#f8e6c9;border-color:#f8e6c9;color:#2c1615}
 .copy>*,.mast-title>*{animation:arrive .9s var(--ease) both}
 .copy h1,.mast-title h1{animation-delay:.07s}
 .copy p{animation-delay:.14s}
